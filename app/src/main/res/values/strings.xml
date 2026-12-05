@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">NLevel</string>
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_timetable">Timetable</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_study">Study</string>
+    <string name="nav_statistics">Statistics</string>
+    <string name="nav_reminders">Reminders</string>
+    <string name="title_dashboard">Dashboard</string>
+    <string name="title_study_planner">Study Planner</string>
+    <string name="cd_navigate_back">Back</string>
+    <string name="cd_open_statistics">Open statistics</string>
+    <string name="cd_open_reminders">Open reminders</string>
 </resources>
