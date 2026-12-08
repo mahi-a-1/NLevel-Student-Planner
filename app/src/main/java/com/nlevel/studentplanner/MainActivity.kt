@@ -5,12 +5,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.lifecycleScope
 import com.nlevel.studentplanner.core.network.SupabaseManager
 import com.nlevel.studentplanner.core.ui.NLevelApp
 import com.nlevel.studentplanner.ui.theme.NLevelTheme
-import io.github.jan.supabase.auth.auth
-import kotlinx.coroutines.launch
+import io.github.jan.supabase.auth.handleDeeplinks
 
 /**
  * Single-activity host for the NLevel Compose application.
@@ -19,7 +17,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleDeepLink(intent)
+        SupabaseManager.client.handleDeeplinks(intent)
         setContent {
             NLevelTheme {
                 NLevelApp()
@@ -30,21 +28,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleDeepLink(intent)
-    }
-
-    private fun handleDeepLink(intent: Intent?) {
-        intent?.data?.let { uri ->
-            lifecycleScope.launch {
-                try {
-                    val code = uri.getQueryParameter("code")
-                    if (code != null) {
-                        SupabaseManager.client.auth.exchangeCodeForSession(code)
-                    }
-                } catch (_: Exception) {
-                    // Handle deep link error gracefully
-                }
-            }
-        }
+        SupabaseManager.client.handleDeeplinks(intent)
     }
 }

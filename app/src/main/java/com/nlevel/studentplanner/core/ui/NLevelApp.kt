@@ -1,6 +1,5 @@
 package com.nlevel.studentplanner.core.ui
 
-import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -48,8 +49,11 @@ import com.nlevel.studentplanner.R
 import com.nlevel.studentplanner.core.network.SupabaseManager
 import com.nlevel.studentplanner.core.navigation.NLevelDestination
 import com.nlevel.studentplanner.core.navigation.NLevelNavHost
-import com.nlevel.studentplanner.ui.theme.NLevelTheme
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Root app shell hosting the top app bar, bottom navigation bar, and feature navigation graph.
@@ -65,9 +69,21 @@ fun NLevelApp(
     val currentDestination = NLevelDestination.fromRoute(currentNavDestination?.route)
         ?: NLevelDestination.DASHBOARD
 
+    val sessionStatus by SupabaseManager.client.auth.sessionStatus.collectAsStateWithLifecycle(initialValue = SessionStatus.Initializing)
+
+    LaunchedEffect(sessionStatus, currentDestination) {
+        if (sessionStatus is SessionStatus.Authenticated && currentDestination == NLevelDestination.AUTH) {
+            navController.navigate(NLevelDestination.DASHBOARD.route) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
+
     val showBars = currentDestination != NLevelDestination.AUTH
     var showProfileMenu by remember { mutableStateOf(false) }
-    val currentUser = try { SupabaseManager.client.auth.currentUserOrNull() } catch (_: Exception) { null }
+    val currentUser = remember(sessionStatus) {
+        try { SupabaseManager.client.auth.currentUserOrNull() } catch (_: Exception) { null }
+    }
     val userEmail = currentUser?.email ?: "Student Account"
 
     Scaffold(
@@ -149,6 +165,11 @@ fun NLevelApp(
                                         text = { Text("Sign Out", color = MaterialTheme.colorScheme.error) },
                                         onClick = {
                                             showProfileMenu = false
+                                            CoroutineScope(Dispatchers.IO).launch {
+                                                try {
+                                                    SupabaseManager.client.auth.signOut()
+                                                } catch (_: Exception) {}
+                                            }
                                             navController.navigate(NLevelDestination.AUTH.route) {
                                                 popUpTo(0) { inclusive = true }
                                             }

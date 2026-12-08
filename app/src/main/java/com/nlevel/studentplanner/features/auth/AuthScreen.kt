@@ -1,6 +1,7 @@
 package com.nlevel.studentplanner.features.auth
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -20,13 +21,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.nlevel.studentplanner.R
+import com.nlevel.studentplanner.core.network.SupabaseManager
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 
 enum class AuthScreenMode {
     WELCOME,
@@ -41,6 +49,16 @@ fun AuthScreen(
     onLoginSuccess: () -> Unit,
     viewModel: AuthViewModel = viewModel()
 ) {
+    val sessionStatus by SupabaseManager.client.auth.sessionStatus.collectAsStateWithLifecycle(initialValue = SessionStatus.Initializing)
+    var hasNavigated by remember { mutableStateOf(false) }
+
+    LaunchedEffect(sessionStatus) {
+        if (!hasNavigated && sessionStatus is SessionStatus.Authenticated) {
+            hasNavigated = true
+            onLoginSuccess()
+        }
+    }
+
     var mode by remember { mutableStateOf(AuthScreenMode.WELCOME) }
 
     var fullName by remember { mutableStateOf("") }
@@ -51,6 +69,8 @@ fun AuthScreen(
     var passwordVisible by remember { mutableStateOf(false) }
 
     val uiState by viewModel.uiState.collectAsState()
+    val isLoading = uiState is AuthUiState.Loading
+    val context = LocalContext.current
     val coralColor = Color(0xFFFA7268)
     val scrollState = rememberScrollState()
 
@@ -191,7 +211,10 @@ fun AuthScreen(
                                         )
                                         Text(text = "Remember Me", fontSize = 13.sp, color = Color.DarkGray)
                                     }
-                                    TextButton(onClick = { mode = AuthScreenMode.FORGOT_PASSWORD }) {
+                                    TextButton(onClick = {
+                                        viewModel.clearMessages()
+                                        mode = AuthScreenMode.FORGOT_PASSWORD
+                                    }) {
                                         Text(text = "Forgot Password?", color = coralColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                     }
                                 }
@@ -214,6 +237,10 @@ fun AuthScreen(
                                     leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null, tint = Color.Gray) },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = coralColor,
+                                        unfocusedBorderColor = Color.LightGray
+                                    ),
                                     shape = RoundedCornerShape(12.dp)
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -227,6 +254,10 @@ fun AuthScreen(
                                     leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null, tint = Color.Gray) },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = coralColor,
+                                        unfocusedBorderColor = Color.LightGray
+                                    ),
                                     shape = RoundedCornerShape(12.dp)
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -239,8 +270,22 @@ fun AuthScreen(
                                     placeholder = { Text("Set a password (min 8 chars)", color = Color.LightGray) },
                                     leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color.Gray) },
                                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                    trailingIcon = {
+                                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                            Icon(
+                                                imageVector = if (passwordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                                                contentDescription = null,
+                                                tint = Color.Gray
+                                            )
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = coralColor,
+                                        unfocusedBorderColor = Color.LightGray
+                                    ),
                                     shape = RoundedCornerShape(12.dp)
                                 )
                             }
@@ -276,9 +321,10 @@ fun AuthScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Enter your email address and we'll send you a password reset link.",
+                                    text = "If this email is registered, we have sent password reset instructions to your inbox.",
                                     fontSize = 14.sp,
-                                    color = Color.Gray
+                                    color = Color.Gray,
+                                    lineHeight = 18.sp
                                 )
                                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -329,6 +375,7 @@ fun AuthScreen(
                             AuthScreenMode.SIGN_IN -> {
                                 Button(
                                     onClick = { viewModel.signIn(email, password, onLoginSuccess) },
+                                    enabled = !isLoading,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
@@ -341,12 +388,15 @@ fun AuthScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 OutlinedButton(
-                                    onClick = { viewModel.signInWithGoogle(onLoginSuccess) },
+                                    onClick = { viewModel.signInWithGoogle(context, onLoginSuccess) },
+                                    enabled = !isLoading,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
                                     shape = RoundedCornerShape(25.dp)
                                 ) {
+                                    GoogleIcon()
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Text(text = "Sign in with Google", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.DarkGray)
                                 }
 
@@ -359,7 +409,10 @@ fun AuthScreen(
                                 ) {
                                     Text(text = "Don't have an Account ? ", color = Color.Gray, fontSize = 13.sp)
                                     TextButton(
-                                        onClick = { mode = AuthScreenMode.SIGN_UP },
+                                        onClick = {
+                                            viewModel.clearMessages()
+                                            mode = AuthScreenMode.SIGN_UP
+                                        },
                                         contentPadding = PaddingValues(0.dp)
                                     ) {
                                         Text(text = "Sign up", color = coralColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -373,6 +426,7 @@ fun AuthScreen(
                                             mode = AuthScreenMode.VERIFICATION
                                         }
                                     },
+                                    enabled = !isLoading,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
@@ -385,12 +439,15 @@ fun AuthScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 OutlinedButton(
-                                    onClick = { viewModel.signInWithGoogle(onLoginSuccess) },
+                                    onClick = { viewModel.signInWithGoogle(context, onLoginSuccess) },
+                                    enabled = !isLoading,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
                                     shape = RoundedCornerShape(25.dp)
                                 ) {
+                                    GoogleIcon()
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Text(text = "Sign in with Google", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.DarkGray)
                                 }
 
@@ -403,7 +460,10 @@ fun AuthScreen(
                                 ) {
                                     Text(text = "Already have an Account ? ", color = Color.Gray, fontSize = 13.sp)
                                     TextButton(
-                                        onClick = { mode = AuthScreenMode.SIGN_IN },
+                                        onClick = {
+                                            viewModel.clearMessages()
+                                            mode = AuthScreenMode.SIGN_IN
+                                        },
                                         contentPadding = PaddingValues(0.dp)
                                     ) {
                                         Text(text = "Sign in", color = coralColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -413,6 +473,7 @@ fun AuthScreen(
                             AuthScreenMode.VERIFICATION -> {
                                 Button(
                                     onClick = { viewModel.verifyOtp(email, otpCode, onLoginSuccess) },
+                                    enabled = !isLoading,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
@@ -429,6 +490,7 @@ fun AuthScreen(
                                             mode = AuthScreenMode.SIGN_IN
                                         }
                                     },
+                                    enabled = !isLoading,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
@@ -440,7 +502,10 @@ fun AuthScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                TextButton(onClick = { mode = AuthScreenMode.SIGN_IN }) {
+                                TextButton(onClick = {
+                                    viewModel.clearMessages()
+                                    mode = AuthScreenMode.SIGN_IN
+                                }) {
                                     Text(text = "Back to Sign In", color = coralColor, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 }
                             }
@@ -450,6 +515,15 @@ fun AuthScreen(
             }
         }
     }
+}
+
+@Composable
+fun GoogleIcon() {
+    Image(
+        painter = painterResource(id = R.drawable.ic_google),
+        contentDescription = "Google",
+        modifier = Modifier.size(20.dp)
+    )
 }
 
 @Composable

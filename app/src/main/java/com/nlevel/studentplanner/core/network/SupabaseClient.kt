@@ -12,7 +12,10 @@ object SupabaseManager {
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseKey = BuildConfig.SUPABASE_ANON_KEY
     ) {
-        install(Auth)
+        install(Auth) {
+            scheme = "io.github.jan.supabase"
+            host = "auth-callback"
+        }
         install(Postgrest)
         defaultSerializer = KotlinXSerializer(Json {
             ignoreUnknownKeys = true

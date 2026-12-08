@@ -20,11 +20,12 @@ import com.nlevel.studentplanner.features.timetable.TimetableScreen
 @Composable
 fun NLevelNavHost(
     navController: NavHostController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    startRoute: String = NLevelDestination.AUTH.route
 ) {
     NavHost(
         navController = navController,
-        startDestination = NLevelDestination.AUTH.route,
+        startDestination = startRoute,
         modifier = modifier
     ) {
         composable(NLevelDestination.AUTH.route) {
