@@ -81,7 +81,10 @@ class AuthViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
             try {
-                SupabaseManager.client.auth.resetPasswordForEmail(emailInput)
+                SupabaseManager.client.auth.resetPasswordForEmail(
+                    email = emailInput,
+                    redirectUrl = "io.github.jan.supabase://auth-callback"
+                )
                 _uiState.value = AuthUiState.Success("Password reset email sent! Check your inbox.")
                 onSent()
             } catch (e: Exception) {
