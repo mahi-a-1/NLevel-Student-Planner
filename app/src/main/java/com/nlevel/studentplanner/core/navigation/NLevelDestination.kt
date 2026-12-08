@@ -85,6 +85,14 @@ enum class NLevelDestination(
         selectedIcon = Icons.Rounded.Notifications,
         unselectedIcon = Icons.Outlined.Notifications,
         showInBottomBar = false
+    ),
+    AUTH(
+        route = "auth",
+        labelRes = R.string.nav_dashboard,
+        titleRes = R.string.title_dashboard,
+        selectedIcon = Icons.Rounded.Home,
+        unselectedIcon = Icons.Outlined.Home,
+        showInBottomBar = false
     );
 
     companion object {

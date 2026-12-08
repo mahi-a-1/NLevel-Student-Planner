@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.nlevel.studentplanner.features.auth.AuthScreen
 import com.nlevel.studentplanner.features.calendar.CalendarScreen
 import com.nlevel.studentplanner.features.dashboard.DashboardScreen
 import com.nlevel.studentplanner.features.reminders.RemindersScreen
@@ -14,7 +15,7 @@ import com.nlevel.studentplanner.features.tasks.TasksScreen
 import com.nlevel.studentplanner.features.timetable.TimetableScreen
 
 /**
- * Navigation graph connecting NLevel's 5 primary tabs and 2 secondary module screens.
+ * Navigation graph connecting NLevel's primary tabs and authentication.
  */
 @Composable
 fun NLevelNavHost(
@@ -23,9 +24,18 @@ fun NLevelNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = NLevelDestination.DASHBOARD.route,
+        startDestination = NLevelDestination.AUTH.route,
         modifier = modifier
     ) {
+        composable(NLevelDestination.AUTH.route) {
+            AuthScreen(
+                onLoginSuccess = {
+                    navController.navigate(NLevelDestination.DASHBOARD.route) {
+                        popUpTo(NLevelDestination.AUTH.route) { inclusive = true }
+                    }
+                }
+            )
+        }
         composable(NLevelDestination.DASHBOARD.route) {
             DashboardScreen(
                 onOpenStatistics = {
@@ -36,6 +46,11 @@ fun NLevelNavHost(
                 onOpenReminders = {
                     navController.navigate(NLevelDestination.REMINDERS.route) {
                         launchSingleTop = true
+                    }
+                },
+                onLogout = {
+                    navController.navigate(NLevelDestination.AUTH.route) {
+                        popUpTo(0) { inclusive = true }
                     }
                 }
             )
