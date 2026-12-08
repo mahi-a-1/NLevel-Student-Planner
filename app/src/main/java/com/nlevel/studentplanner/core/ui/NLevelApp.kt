@@ -1,13 +1,22 @@
 package com.nlevel.studentplanner.core.ui
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -15,24 +24,32 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.nlevel.studentplanner.R
+import com.nlevel.studentplanner.core.network.SupabaseManager
 import com.nlevel.studentplanner.core.navigation.NLevelDestination
 import com.nlevel.studentplanner.core.navigation.NLevelNavHost
 import com.nlevel.studentplanner.ui.theme.NLevelTheme
+import io.github.jan.supabase.auth.auth
 
 /**
  * Root app shell hosting the top app bar, bottom navigation bar, and feature navigation graph.
@@ -49,6 +66,9 @@ fun NLevelApp(
         ?: NLevelDestination.DASHBOARD
 
     val showBars = currentDestination != NLevelDestination.AUTH
+    var showProfileMenu by remember { mutableStateOf(false) }
+    val currentUser = try { SupabaseManager.client.auth.currentUserOrNull() } catch (_: Exception) { null }
+    val userEmail = currentUser?.email ?: "Student Account"
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -95,6 +115,53 @@ fun NLevelApp(
                                     imageVector = Icons.Outlined.Notifications,
                                     contentDescription = stringResource(R.string.cd_open_reminders)
                                 )
+                            }
+
+                            // Profile Avatar Icon after notifications
+                            Box(modifier = Modifier.padding(horizontal = 4.dp)) {
+                                Surface(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .clickable { showProfileMenu = true },
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Person,
+                                            contentDescription = "Profile",
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+
+                                DropdownMenu(
+                                    expanded = showProfileMenu,
+                                    onDismissRequest = { showProfileMenu = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(userEmail, style = MaterialTheme.typography.bodySmall) },
+                                        onClick = { }
+                                    )
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = { Text("Sign Out", color = MaterialTheme.colorScheme.error) },
+                                        onClick = {
+                                            showProfileMenu = false
+                                            navController.navigate(NLevelDestination.AUTH.route) {
+                                                popUpTo(0) { inclusive = true }
+                                            }
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    )
+                                }
                             }
                         }
                     },
@@ -178,21 +245,5 @@ private fun navigateToSecondary(
 ) {
     navController.navigate(destination.route) {
         launchSingleTop = true
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun NLevelAppLightPreview() {
-    NLevelTheme(darkTheme = false) {
-        NLevelApp()
-    }
-}
-
-@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun NLevelAppDarkPreview() {
-    NLevelTheme(darkTheme = true) {
-        NLevelApp()
     }
 }
