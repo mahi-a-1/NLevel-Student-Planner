@@ -6,7 +6,6 @@ import com.nlevel.studentplanner.core.network.SupabaseManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email as EmailProvider
 import io.github.jan.supabase.auth.providers.Google
-import io.github.jan.supabase.auth.OtpType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,12 +65,25 @@ class AuthViewModel : ViewModel() {
             _uiState.value = AuthUiState.Loading
             try {
                 SupabaseManager.client.auth.verifyEmailOtp(
-                    type = OtpType.Email.SIGNUP,
+                    type = io.github.jan.supabase.auth.OtpType.Email.SIGNUP,
                     email = email,
                     token = otp
                 )
                 _uiState.value = AuthUiState.Success("Account verified successfully!")
                 onSuccess()
+            } catch (e: Exception) {
+                _uiState.value = AuthUiState.Error(formatErrorMessage(e))
+            }
+        }
+    }
+
+    fun forgotPassword(emailInput: String, onSent: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.value = AuthUiState.Loading
+            try {
+                SupabaseManager.client.auth.resetPasswordForEmail(emailInput)
+                _uiState.value = AuthUiState.Success("Password reset email sent! Check your inbox.")
+                onSent()
             } catch (e: Exception) {
                 _uiState.value = AuthUiState.Error(formatErrorMessage(e))
             }

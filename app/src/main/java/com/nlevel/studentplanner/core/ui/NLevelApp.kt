@@ -48,63 +48,67 @@ fun NLevelApp(
     val currentDestination = NLevelDestination.fromRoute(currentNavDestination?.route)
         ?: NLevelDestination.DASHBOARD
 
+    val showBars = currentDestination != NLevelDestination.AUTH
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(currentDestination.titleRes),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+            if (showBars) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(currentDestination.titleRes),
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    navigationIcon = {
+                        if (!currentDestination.showInBottomBar) {
+                            IconButton(onClick = { navController.navigateUp() }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.cd_navigate_back)
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        if (currentDestination.showInBottomBar) {
+                            IconButton(
+                                onClick = {
+                                    navigateToSecondary(navController, NLevelDestination.STATISTICS)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.BarChart,
+                                    contentDescription = stringResource(R.string.cd_open_statistics)
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    navigateToSecondary(navController, NLevelDestination.REMINDERS)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Notifications,
+                                    contentDescription = stringResource(R.string.cd_open_reminders)
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                },
-                navigationIcon = {
-                    if (!currentDestination.showInBottomBar) {
-                        IconButton(onClick = { navController.navigateUp() }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_navigate_back)
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    if (currentDestination.showInBottomBar) {
-                        IconButton(
-                            onClick = {
-                                navigateToSecondary(navController, NLevelDestination.STATISTICS)
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.BarChart,
-                                contentDescription = stringResource(R.string.cd_open_statistics)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                navigateToSecondary(navController, NLevelDestination.REMINDERS)
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Notifications,
-                                contentDescription = stringResource(R.string.cd_open_reminders)
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            )
+            }
         },
         bottomBar = {
-            if (currentDestination.showInBottomBar) {
+            if (showBars && currentDestination.showInBottomBar) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -150,7 +154,7 @@ fun NLevelApp(
     ) { innerPadding ->
         NLevelNavHost(
             navController = navController,
-            modifier = Modifier.padding(innerPadding)
+            modifier = if (showBars) Modifier.padding(innerPadding) else Modifier.fillMaxSize()
         )
     }
 }
