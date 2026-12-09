@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "563278792138",
+    "project_id": "nlevel-460f2",
+    "storage_bucket": "nlevel-460f2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:563278792138:android:dfa5dfd20859f5cea17b33",
+        "android_client_info": {
+          "package_name": "com.nlevel.studentplanner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "563278792138-v1b4ptr0vbf1rb9v4r9khuc3n1mb7msh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nlevel.studentplanner",
+            "certificate_hash": "5b4ac77bdad7af93b4bdedcb82b51bcc0eda00b3"
+          }
+        },
+        {
+          "client_id": "563278792138-70qi544au6uln75g2pp7eiptc9j54u7s.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCNp34IK4BJK0IkAETO_u-XloALY4GsIaU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "563278792138-70qi544au6uln75g2pp7eiptc9j54u7s.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

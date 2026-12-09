@@ -1,62 +1,173 @@
+
 package com.nlevel.studentplanner.core.navigation
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.google.firebase.auth.FirebaseAuth
+import com.nlevel.studentplanner.features.auth.presentation.LoginScreen
+import com.nlevel.studentplanner.features.auth.presentation.RegisterScreen
+import com.nlevel.studentplanner.features.auth.presentation.SetPasswordScreen
+import com.nlevel.studentplanner.features.auth.presentation.WelcomeScreen
 import com.nlevel.studentplanner.features.calendar.CalendarScreen
 import com.nlevel.studentplanner.features.dashboard.DashboardScreen
+import com.nlevel.studentplanner.features.onboarding.presentation.OnboardingScreen
 import com.nlevel.studentplanner.features.reminders.RemindersScreen
+import com.nlevel.studentplanner.features.settings.SettingsScreen
 import com.nlevel.studentplanner.features.statistics.StatisticsScreen
 import com.nlevel.studentplanner.features.study_planner.StudyPlannerScreen
 import com.nlevel.studentplanner.features.tasks.TasksScreen
 import com.nlevel.studentplanner.features.timetable.TimetableScreen
 
-/**
- * Navigation graph connecting NLevel's 5 primary tabs and 2 secondary module screens.
- */
+object AuthRoutes {
+    const val ONBOARDING = "onboarding"
+    const val WELCOME = "welcome"
+    const val LOGIN = "login"
+    const val REGISTER = "register"
+    const val SET_PASSWORD = "set_password"
+    const val SETTINGS = "settings"
+}
+
 @Composable
 fun NLevelNavHost(
     navController: NavHostController,
+    startDestination: String,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+
     NavHost(
         navController = navController,
-        startDestination = NLevelDestination.DASHBOARD.route,
+        startDestination = startDestination,
         modifier = modifier
     ) {
-        composable(NLevelDestination.DASHBOARD.route) {
-            DashboardScreen(
-                onOpenStatistics = {
-                    navController.navigate(NLevelDestination.STATISTICS.route) {
-                        launchSingleTop = true
+
+        composable(AuthRoutes.ONBOARDING) {
+            OnboardingScreen(
+                onFinished = {
+                    context.getSharedPreferences(
+                        "nlevel_preferences",
+                        Context.MODE_PRIVATE
+                    ).edit()
+                        .putBoolean("onboarding_completed", true)
+                        .apply()
+
+                    navController.navigate(AuthRoutes.WELCOME) {
+                        popUpTo(AuthRoutes.ONBOARDING) {
+                            inclusive = true
+                        }
                     }
+                }
+            )
+        }
+
+        composable(AuthRoutes.WELCOME) {
+            WelcomeScreen(
+                onGetStarted = {
+                    navController.navigate(AuthRoutes.LOGIN)
+                }
+            )
+        }
+
+        composable(AuthRoutes.LOGIN) {
+            LoginScreen(
+                onLoginSuccess = {
+                    navController.navigateToDashboard()
                 },
-                onOpenReminders = {
-                    navController.navigate(NLevelDestination.REMINDERS.route) {
+                onNavigateToRegister = {
+                    navController.navigate(AuthRoutes.REGISTER)
+                },
+                onGoogleSignInSuccess = {
+                    navController.navigate(AuthRoutes.SET_PASSWORD)
+                }
+            )
+        }
+
+        composable(AuthRoutes.REGISTER) {
+            RegisterScreen(
+                onRegisterSuccess = {
+                    navController.navigateToDashboard()
+                },
+                onNavigateToLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(AuthRoutes.SET_PASSWORD) {
+            SetPasswordScreen(
+                onComplete = {
+                    navController.navigateToDashboard()
+                },
+                onSkip = {
+                    navController.navigateToDashboard()
+                }
+            )
+        }
+
+        composable(AuthRoutes.SETTINGS) {
+            SettingsScreen(
+                onLogout = {
+                    // Sign out from Firebase
+                    FirebaseAuth.getInstance().signOut()
+
+                    // Clear previous screens and open Welcome
+                    navController.navigate(AuthRoutes.WELCOME) {
+                        popUpTo(0) {
+                            inclusive = true
+                        }
                         launchSingleTop = true
                     }
                 }
             )
         }
+
+        composable(NLevelDestination.DASHBOARD.route) {
+            DashboardScreen(
+                onOpenStatistics = {
+                    navController.navigate(NLevelDestination.STATISTICS.route)
+                },
+                onOpenReminders = {
+                    navController.navigate(NLevelDestination.REMINDERS.route)
+                }
+            )
+        }
+
         composable(NLevelDestination.TIMETABLE.route) {
             TimetableScreen()
         }
+
         composable(NLevelDestination.TASKS.route) {
             TasksScreen()
         }
+
         composable(NLevelDestination.CALENDAR.route) {
             CalendarScreen()
         }
+
         composable(NLevelDestination.STUDY.route) {
             StudyPlannerScreen()
         }
+
         composable(NLevelDestination.STATISTICS.route) {
             StatisticsScreen()
         }
+
         composable(NLevelDestination.REMINDERS.route) {
             RemindersScreen()
         }
+    }
+}
+
+private fun NavHostController.navigateToDashboard() {
+    navigate(NLevelDestination.DASHBOARD.route) {
+        popUpTo(AuthRoutes.WELCOME) {
+            inclusive = true
+        }
+        launchSingleTop = true
     }
 }

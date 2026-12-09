@@ -1,18 +1,19 @@
+
 package com.nlevel.studentplanner.core.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TaskAlt
@@ -24,8 +25,8 @@ import com.nlevel.studentplanner.R
  */
 enum class NLevelDestination(
     val route: String,
-    @StringRes val labelRes: Int,
-    @StringRes val titleRes: Int,
+    @param:StringRes val labelRes: Int,
+    @param:StringRes val titleRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
     val showInBottomBar: Boolean
@@ -66,8 +67,8 @@ enum class NLevelDestination(
         route = "study_planner",
         labelRes = R.string.nav_study,
         titleRes = R.string.title_study_planner,
-        selectedIcon = Icons.Rounded.MenuBook,
-        unselectedIcon = Icons.Outlined.MenuBook,
+        selectedIcon = Icons.AutoMirrored.Rounded.MenuBook,
+        unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook,
         showInBottomBar = true
     ),
     STATISTICS(

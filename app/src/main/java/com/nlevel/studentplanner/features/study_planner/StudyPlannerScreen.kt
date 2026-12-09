@@ -1,7 +1,8 @@
+
 package com.nlevel.studentplanner.features.study_planner
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.nlevel.studentplanner.core.ui.components.FeaturePlaceholder
@@ -16,7 +17,7 @@ fun StudyPlannerScreen(
     FeaturePlaceholder(
         title = "Study Planner",
         subtitle = "Scheduled study blocks & focus timer",
-        icon = Icons.Rounded.MenuBook,
+        icon = Icons.AutoMirrored.Rounded.MenuBook,
         highlights = listOf(
             "Plan study blocks linked to courses or tasks",
             "Interactive Focus / Pomodoro timer",
