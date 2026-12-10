@@ -1,7 +1,7 @@
 package com.nlevel.studentplanner.features.tasks
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,22 +11,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
@@ -35,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -43,12 +39,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlevel.studentplanner.core.database.TaskEntity
@@ -66,9 +59,16 @@ import com.nlevel.studentplanner.features.tasks.presentation.TasksViewModel
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
+//import androidx.compose.foundation.layout.weight
+import androidx.compose.material.icons.rounded.DateRange
 
 private val taskCategories = listOf(
     "Skill",
@@ -93,41 +93,46 @@ fun TasksScreen(
         mutableStateOf(false)
     }
 
+    var editingTask by remember {
+        mutableStateOf<TaskEntity?>(null)
+    }
+
+    var taskToDelete by remember {
+        mutableStateOf<TaskEntity?>(null)
+    }
+
     var message by remember {
         mutableStateOf<String?>(null)
     }
 
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    val weekStart = remember {
-        LocalDate.now().with(DayOfWeek.MONDAY)
+    val snackbarHostState = remember {
+        SnackbarHostState()
     }
 
-    val weekDates = remember(weekStart) {
-        (0..6).map { weekStart.plusDays(it.toLong()) }
+    val weekStart = LocalDate.now().with(DayOfWeek.MONDAY)
+
+    val weekDates = (0..6).map {
+        weekStart.plusDays(it.toLong())
     }
 
-    val selectedTasks = tasks.filter {
-        it.date == selectedDate.toString()
-    }.sortedBy { it.startTime }
+    val selectedTasks = tasks
+        .filter { it.date == selectedDate.toString() }
+        .sortedBy { it.startTime }
 
     Scaffold(
         modifier = modifier,
-        snackbarHost = {
-            SnackbarHost(snackbarHostState)
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { padding ->
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { paddingValues ->
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(paddingValues)
                 .padding(horizontal = 20.dp)
-                .padding(top = 18.dp)
         ) {
 
-            // Header
+            Spacer(modifier = Modifier.height(20.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -137,8 +142,10 @@ fun TasksScreen(
                     Text(
                         text = "My Tasks",
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
+                        color = MaterialTheme.colorScheme.onBackground
                     )
+
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
                         text = "Plan your day, achieve more.",
@@ -148,38 +155,37 @@ fun TasksScreen(
                 }
 
                 FilledIconButton(
-                    onClick = { showCreateSheet = true },
-                    modifier = Modifier.size(48.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    onClick = {
+                        editingTask = null
+                        showCreateSheet = true
+                    },
+                    shape = CircleShape
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
-                        contentDescription = "Create task"
+                        contentDescription = "Add task"
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            // Weekday selector
             Text(
                 text = selectedDate.format(
-                    DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+                    DateTimeFormatter.ofPattern(
+                        "MMMM yyyy",
+                        Locale.getDefault()
+                    )
                 ),
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
+                color = MaterialTheme.colorScheme.onBackground
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 weekDates.forEach { date ->
                     DateSelectorItem(
@@ -190,9 +196,8 @@ fun TasksScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            // Selected date and task count
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -201,12 +206,11 @@ fun TasksScreen(
                 Text(
                     text = selectedDate.format(
                         DateTimeFormatter.ofPattern(
-                            "EEEE, MMMM d",
+                            "EEEE, MMM d",
                             Locale.getDefault()
                         )
                     ),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
 
                 Text(
@@ -216,9 +220,8 @@ fun TasksScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Tasks for selected date
             if (selectedTasks.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -229,23 +232,16 @@ fun TasksScreen(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.TaskAlt,
-                            contentDescription = null,
-                            modifier = Modifier.size(58.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                        Text(
+                            text = "No tasks planned",
+                            style = MaterialTheme.typography.titleMedium
                         )
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = "No tasks for this day",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-                        Text(
-                            text = "Tap + to plan something new.",
+                            text = "Add a task and start planning your day.",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -254,43 +250,131 @@ fun TasksScreen(
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    contentPadding = PaddingValues(bottom = 20.dp)
                 ) {
                     items(
                         items = selectedTasks,
                         key = { task -> task.id }
                     ) { task ->
-                        TaskCard(task = task)
+
+                        TaskCard(
+                            task = task,
+                            onEdit = {
+                                editingTask = task
+                                showCreateSheet = true
+                            },
+                            onDelete = {
+                                taskToDelete = task
+                            }
+                        )
                     }
                 }
             }
         }
     }
 
-    // Create task bottom sheet
+    // Create or edit task sheet
     if (showCreateSheet) {
         CreateTaskSheet(
-            onDismiss = { showCreateSheet = false },
-            onCreate = { title, description, category, date, start, end ->
+            initialTask = editingTask,
+            onDismiss = {
+                showCreateSheet = false
+                editingTask = null
+            },
+            onSave = { title, description, category, date, startTime, endTime ->
 
-                viewModel.addTask(
-                    title = title,
-                    description = description,
-                    category = category,
-                    date = date,
-                    startTime = start,
-                    endTime = end
-                ) { result ->
+                val existingTask = editingTask
 
-                    result.onSuccess {
-                        selectedDate = LocalDate.parse(date)
-                        showCreateSheet = false
-                        message = "Task created successfully!"
+                if (existingTask == null) {
+                    viewModel.addTask(
+                        title = title,
+                        description = description,
+                        category = category,
+                        date = date,
+                        startTime = startTime,
+                        endTime = endTime
+                    ) { result ->
+
+                        result.onSuccess {
+                            selectedDate = LocalDate.parse(date)
+                            message = "Task created successfully!"
+                            showCreateSheet = false
+                        }
+
+                        result.onFailure {
+                            message = it.message ?: "Could not create task."
+                        }
                     }
+                } else {
+                    viewModel.editTask(
+                        taskId = existingTask.id,
+                        title = title,
+                        description = description,
+                        category = category,
+                        date = date,
+                        startTime = startTime,
+                        endTime = endTime
+                    ) { result ->
 
-                    result.onFailure {
-                        message = it.message ?: "Could not create task."
+                        result.onSuccess {
+                            selectedDate = LocalDate.parse(date)
+                            message = "Task updated successfully!"
+                            showCreateSheet = false
+                            editingTask = null
+                        }
+
+                        result.onFailure {
+                            message = it.message ?: "Could not update task."
+                        }
                     }
+                }
+            }
+        )
+    }
+
+    // Delete confirmation dialog
+    taskToDelete?.let { task ->
+
+        AlertDialog(
+            onDismissRequest = {
+                taskToDelete = null
+            },
+            title = {
+                Text("Delete Task?")
+            },
+            text = {
+                Text("Are you sure you want to delete '${task.title}'?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteTask(task.id) { result ->
+
+                            result.onSuccess {
+                                message = "Task deleted successfully!"
+                            }
+
+                            result.onFailure {
+                                message = it.message ?: "Could not delete task."
+                            }
+                        }
+
+                        taskToDelete = null
+                    }
+                ) {
+                    Text(
+                        text = "Delete",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        taskToDelete = null
+                    }
+                ) {
+                    Text("Cancel")
                 }
             }
         )
@@ -310,55 +394,57 @@ private fun DateSelectorItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val dayLetter = date.dayOfWeek.name.first().toString()
-
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) {
+    val backgroundColor =
+        if (selected) {
             MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surface
-        },
-        border = if (selected) null else BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .width(43.dp)
-                .padding(vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = date.dayOfMonth.toString().padStart(2, '0'),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
-            )
-
-            Spacer(modifier = Modifier.height(5.dp))
-
-            Text(
-                text = dayLetter,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
         }
+
+    val contentColor =
+        if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+
+    Column(
+        modifier = Modifier
+            .background(
+                color = backgroundColor,
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(
+                horizontal = 10.dp,
+                vertical = 12.dp
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = date.format(
+                DateTimeFormatter.ofPattern("EEE")
+            ).take(1),
+            style = MaterialTheme.typography.labelMedium,
+            color = contentColor
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = date.dayOfMonth.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            color = contentColor
+        )
     }
 }
 
 @Composable
-private fun TaskCard(task: TaskEntity) {
+private fun TaskCard(
+    task: TaskEntity,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -366,7 +452,7 @@ private fun TaskCard(task: TaskEntity) {
             containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
+            defaultElevation = 2.dp
         )
     ) {
         Column(
@@ -375,11 +461,11 @@ private fun TaskCard(task: TaskEntity) {
             Text(
                 text = task.title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             if (task.description.isNotBlank()) {
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
                     text = task.description,
@@ -388,81 +474,125 @@ private fun TaskCard(task: TaskEntity) {
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = task.category,
-                        modifier = Modifier.padding(
-                            horizontal = 10.dp,
-                            vertical = 5.dp
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                Text(
+                    text = task.category,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Text(
+                    text = if (task.startTime.isNotBlank()) {
+                        if (task.endTime.isNotBlank()) {
+                            "${task.startTime} - ${task.endTime}"
+                        } else {
+                            task.startTime
+                        }
+                    } else {
+                        "No time set"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = onEdit) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null
                     )
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Text("Edit")
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
+                TextButton(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = null
                     )
 
-                    Spacer(modifier = Modifier.width(5.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
 
-                    Text(
-                        text = task.startTime.ifBlank { "No time" },
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Text("Delete")
                 }
             }
         }
     }
 }
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateTaskSheet(
+    initialTask: TaskEntity?,
     onDismiss: () -> Unit,
-    onCreate: (
-        String,
-        String,
-        String,
-        String,
-        String,
-        String
+    onSave: (
+        title: String,
+        description: String,
+        category: String,
+        date: String,
+        startTime: String,
+        endTime: String
     ) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("Study") }
-    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-    var startTime by remember { mutableStateOf("") }
-    var endTime by remember { mutableStateOf("") }
+    var title by remember(initialTask?.id) {
+        mutableStateOf(initialTask?.title ?: "")
+    }
+
+    var description by remember(initialTask?.id) {
+        mutableStateOf(initialTask?.description ?: "")
+    }
+
+    var category by remember(initialTask?.id) {
+        mutableStateOf(initialTask?.category ?: "Study")
+    }
+
+    var date by remember(initialTask?.id) {
+        mutableStateOf(initialTask?.date ?: LocalDate.now().toString())
+    }
+
+    var startTime by remember(initialTask?.id) {
+        mutableStateOf(initialTask?.startTime ?: "")
+    }
+
+    var endTime by remember(initialTask?.id) {
+        mutableStateOf(initialTask?.endTime ?: "")
+    }
 
     var showDatePicker by remember { mutableStateOf(false) }
-    var timePickerTarget by remember { mutableStateOf<String?>(null) }
+    var showStartTimePicker by remember { mutableStateOf(false) }
+    var showEndTimePicker by remember { mutableStateOf(false) }
 
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = false
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = runCatching {
+            LocalDate.parse(date)
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+        }.getOrNull()
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         shape = RoundedCornerShape(
             topStart = 28.dp,
             topEnd = 28.dp
@@ -472,121 +602,128 @@ private fun CreateTaskSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 680.dp)
+                .fillMaxHeight(0.72f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 22.dp)
-                .padding(bottom = 30.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
+            // Heading
             Text(
-                text = "Create New Task",
+                text = if (initialTask == null) {
+                    "Create New Task"
+                } else {
+                    "Edit Task"
+                },
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.onSurface
             )
-
-            Spacer(modifier = Modifier.height(22.dp))
 
             // Task name
-            Text(
-                text = "Task name",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Task name",
+                    style = MaterialTheme.typography.titleSmall
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                placeholder = { Text("Enter task name") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(13.dp)
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    placeholder = {
+                        Text("Enter task name")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp)
+                )
+            }
 
             // Category
-            Text(
-                text = "Select category",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.horizontalScroll(
-                    rememberScrollState()
-                ),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                taskCategories.forEach { item ->
-                    FilterChip(
-                        selected = category == item,
-                        onClick = { category = item },
-                        label = { Text(item) }
-                    )
+                Text(
+                    text = "Select category",
+                    style = MaterialTheme.typography.titleSmall
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    taskCategories.forEach { item ->
+                        FilterChip(
+                            selected = category == item,
+                            onClick = { category = item },
+                            label = { Text(item) }
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
             // Date
-            Text(
-                text = "Date",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = { showDatePicker = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(13.dp)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.CalendarMonth,
-                    contentDescription = null
-                )
-
-                Spacer(modifier = Modifier.width(10.dp))
-
                 Text(
-                    text = selectedDate.format(
-                        DateTimeFormatter.ofPattern(
-                            "EEEE, MMMM d, yyyy",
-                            Locale.getDefault()
-                        )
-                    )
+                    text = "Date",
+                    style = MaterialTheme.typography.titleSmall
                 )
+
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DateRange,
+                            contentDescription = "Select date"
+                        )
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        Text(
+                            text = runCatching {
+                                LocalDate.parse(date).format(
+                                    DateTimeFormatter.ofPattern(
+                                        "MMM dd, yyyy",
+                                        Locale.getDefault()
+                                    )
+                                )
+                            }.getOrDefault(date)
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Start and end time
+            // Start and end time side by side
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = "Start time",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        text = "Start Time",
+                        style = MaterialTheme.typography.titleSmall
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     OutlinedButton(
-                        onClick = { timePickerTarget = "start" },
+                        onClick = { showStartTimePicker = true },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(13.dp),
-                        contentPadding = PaddingValues(
-                            horizontal = 8.dp,
-                            vertical = 12.dp
-                        )
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp)
                     ) {
                         Text(
                             text = startTime.ifBlank { "Select time" },
@@ -595,23 +732,20 @@ private fun CreateTaskSheet(
                     }
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = "End time",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        text = "End Time",
+                        style = MaterialTheme.typography.titleSmall
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     OutlinedButton(
-                        onClick = { timePickerTarget = "end" },
+                        onClick = { showEndTimePicker = true },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(13.dp),
-                        contentPadding = PaddingValues(
-                            horizontal = 8.dp,
-                            vertical = 12.dp
-                        )
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp)
                     ) {
                         Text(
                             text = endTime.ifBlank { "Select time" },
@@ -621,39 +755,41 @@ private fun CreateTaskSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
             // Description
-            Text(
-                text = "Description",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Description",
+                    style = MaterialTheme.typography.titleSmall
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    placeholder = {
+                        Text("Describe your task...")
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp),
+                    shape = RoundedCornerShape(14.dp)
+                )
+            }
 
-            OutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
-                placeholder = { Text("Add details about your task...") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-                shape = RoundedCornerShape(13.dp)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Create button
+            // Create or save button
             Button(
                 onClick = {
-                    onCreate(
-                        title.trim(),
-                        description.trim(),
-                        category,
-                        selectedDate.toString(),
-                        startTime,
-                        endTime
-                    )
+                    if (title.isNotBlank()) {
+                        onSave(
+                            title.trim(),
+                            description.trim(),
+                            category,
+                            date,
+                            startTime,
+                            endTime
+                        )
+                    }
                 },
                 enabled = title.isNotBlank(),
                 modifier = Modifier
@@ -662,41 +798,44 @@ private fun CreateTaskSheet(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    text = "Create Task",
+                    text = if (initialTask == null) {
+                        "Create Task"
+                    } else {
+                        "Save Changes"
+                    },
                     style = MaterialTheme.typography.titleMedium
                 )
             }
         }
     }
 
-    // Calendar picker
+    // Date picker
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = selectedDate
-                .atStartOfDay(ZoneOffset.UTC)
-                .toInstant()
-                .toEpochMilli()
-        )
-
         DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
+            onDismissRequest = {
+                showDatePicker = false
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let {
-                            selectedDate = Instant.ofEpochMilli(it)
+                            date = Instant
+                                .ofEpochMilli(it)
                                 .atZone(ZoneOffset.UTC)
                                 .toLocalDate()
+                                .toString()
                         }
                         showDatePicker = false
                     }
                 ) {
-                    Text("Confirm")
+                    Text("OK")
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showDatePicker = false }
+                    onClick = {
+                        showDatePicker = false
+                    }
                 ) {
                     Text("Cancel")
                 }
@@ -706,53 +845,91 @@ private fun CreateTaskSheet(
         }
     }
 
-    // Time picker
-    timePickerTarget?.let { target ->
-        val timeState = rememberTimePickerState(
-            initialHour = 9,
-            initialMinute = 0,
-            is24Hour = true
+    // Start time picker
+    if (showStartTimePicker) {
+        val initialTime = runCatching {
+            LocalTime.parse(startTime)
+        }.getOrDefault(LocalTime.of(9, 0))
+
+        val timePickerState = rememberTimePickerState(
+            initialHour = initialTime.hour,
+            initialMinute = initialTime.minute
         )
 
         AlertDialog(
-            onDismissRequest = { timePickerTarget = null },
-            title = {
-                Text(
-                    if (target == "start") {
-                        "Select start time"
-                    } else {
-                        "Select end time"
-                    }
-                )
+            onDismissRequest = {
+                showStartTimePicker = false
             },
+            title = { Text("Select Start Time") },
             text = {
-                TimePicker(state = timeState)
+                TimePicker(state = timePickerState)
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val time = String.format(
+                        startTime = String.format(
                             Locale.getDefault(),
                             "%02d:%02d",
-                            timeState.hour,
-                            timeState.minute
+                            timePickerState.hour,
+                            timePickerState.minute
                         )
-
-                        if (target == "start") {
-                            startTime = time
-                        } else {
-                            endTime = time
-                        }
-
-                        timePickerTarget = null
+                        showStartTimePicker = false
                     }
                 ) {
-                    Text("Confirm")
+                    Text("OK")
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { timePickerTarget = null }
+                    onClick = {
+                        showStartTimePicker = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // End time picker
+    if (showEndTimePicker) {
+        val initialTime = runCatching {
+            LocalTime.parse(endTime)
+        }.getOrDefault(LocalTime.of(10, 0))
+
+        val timePickerState = rememberTimePickerState(
+            initialHour = initialTime.hour,
+            initialMinute = initialTime.minute
+        )
+
+        AlertDialog(
+            onDismissRequest = {
+                showEndTimePicker = false
+            },
+            title = { Text("Select End Time") },
+            text = {
+                TimePicker(state = timePickerState)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        endTime = String.format(
+                            Locale.getDefault(),
+                            "%02d:%02d",
+                            timePickerState.hour,
+                            timePickerState.minute
+                        )
+                        showEndTimePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showEndTimePicker = false
+                    }
                 ) {
                     Text("Cancel")
                 }

@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import androidx.room.Update
 
 @Dao
 interface TaskDao {
@@ -45,6 +46,10 @@ interface TaskDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTasks(tasks: List<TaskEntity>)
+
+    // Update an existing task.
+    @Update
+    suspend fun updateTask(task: TaskEntity): Int
 
     // Mark a task as successfully synchronized.
     @Query("""

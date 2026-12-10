@@ -22,6 +22,7 @@ class TasksViewModel(
             initialValue = emptyList()
         )
 
+    // Add a new task.
     fun addTask(
         title: String,
         description: String,
@@ -40,6 +41,44 @@ class TasksViewModel(
                 startTime = startTime,
                 endTime = endTime
             )
+
+            onResult(result)
+        }
+    }
+
+    // Edit an existing task.
+    fun editTask(
+        taskId: String,
+        title: String,
+        description: String,
+        category: String,
+        date: String,
+        startTime: String,
+        endTime: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = repository.editTask(
+                taskId = taskId,
+                title = title,
+                description = description,
+                category = category,
+                date = date,
+                startTime = startTime,
+                endTime = endTime
+            )
+
+            onResult(result)
+        }
+    }
+
+    // Delete an existing task.
+    fun deleteTask(
+        taskId: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = repository.deleteTask(taskId)
 
             onResult(result)
         }
