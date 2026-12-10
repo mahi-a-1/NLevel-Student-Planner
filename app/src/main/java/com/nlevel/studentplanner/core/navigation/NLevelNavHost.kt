@@ -22,6 +22,9 @@ import com.nlevel.studentplanner.features.statistics.StatisticsScreen
 import com.nlevel.studentplanner.features.study_planner.StudyPlannerScreen
 import com.nlevel.studentplanner.features.tasks.TasksScreen
 import com.nlevel.studentplanner.features.timetable.TimetableScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.nlevel.studentplanner.NLevelApplication
+import com.nlevel.studentplanner.features.tasks.presentation.TasksViewModel
 
 object AuthRoutes {
     const val ONBOARDING = "onboarding"
@@ -142,7 +145,15 @@ fun NLevelNavHost(
         }
 
         composable(NLevelDestination.TASKS.route) {
-            TasksScreen()
+            val appContainer = (context.applicationContext as NLevelApplication).container
+
+            val tasksViewModel: TasksViewModel = viewModel(
+                factory = appContainer.tasksViewModelFactory
+            )
+
+            TasksScreen(
+                viewModel = tasksViewModel
+            )
         }
 
         composable(NLevelDestination.CALENDAR.route) {
