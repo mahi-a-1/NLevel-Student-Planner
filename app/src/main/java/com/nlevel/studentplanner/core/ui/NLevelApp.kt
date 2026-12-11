@@ -1,4 +1,3 @@
-
 package com.nlevel.studentplanner.core.ui
 
 import android.content.Context
@@ -9,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,12 +64,17 @@ fun NLevelApp(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentNavDestination = navBackStackEntry?.destination
-    val isSettingsScreen = currentNavDestination?.route == AuthRoutes.SETTINGS
+
+    val isSecondaryScreen = currentNavDestination?.route in listOf(
+        AuthRoutes.SETTINGS,
+        AuthRoutes.REPORTS,
+        AuthRoutes.RATE_US
+    )
 
     val currentDestination =
         NLevelDestination.fromRoute(currentNavDestination?.route)
 
-    val showAppChrome = currentDestination != null || isSettingsScreen
+    val showAppChrome = currentDestination != null || isSecondaryScreen
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -82,10 +85,11 @@ fun NLevelApp(
                 TopAppBar(
                     title = {
                         Text(
-                            text = if (isSettingsScreen) {
-                                "Settings"
-                            } else {
-                                stringResource(currentDestination!!.titleRes)
+                            text = when (currentNavDestination?.route) {
+                                AuthRoutes.SETTINGS -> "Settings"
+                                AuthRoutes.REPORTS -> stringResource(R.string.title_reports)
+                                AuthRoutes.RATE_US -> stringResource(R.string.title_rate_us)
+                                else -> if (currentDestination != null) stringResource(currentDestination.titleRes) else ""
                             },
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
@@ -94,7 +98,7 @@ fun NLevelApp(
                     },
 
                     navigationIcon = {
-                        if (isSettingsScreen ||
+                        if (isSecondaryScreen ||
                             currentDestination?.showInBottomBar == false
                         ) {
                             IconButton(
@@ -104,7 +108,7 @@ fun NLevelApp(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = "Go back"
+                                    contentDescription = stringResource(R.string.cd_navigate_back)
                                 )
                             }
                         }
@@ -122,7 +126,7 @@ fun NLevelApp(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.BarChart,
-                                    contentDescription = "Open statistics"
+                                    contentDescription = stringResource(R.string.cd_open_statistics)
                                 )
                             }
 
@@ -136,21 +140,7 @@ fun NLevelApp(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Notifications,
-                                    contentDescription = "Open reminders"
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    navigateToSecondary(
-                                        navController,
-                                        AuthRoutes.SETTINGS
-                                    )
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Settings,
-                                    contentDescription = "Open settings"
+                                    contentDescription = stringResource(R.string.cd_open_reminders)
                                 )
                             }
                         }
