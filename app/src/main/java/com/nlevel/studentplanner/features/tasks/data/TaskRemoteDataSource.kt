@@ -38,4 +38,14 @@ class TaskRemoteDataSource(
             .set(taskData)
             .await()
     }
+    // Delete a task from Firestore.
+    suspend fun deleteTask(
+        userId: String,
+        taskId: String
+    ) {
+        tasksCollection(userId)
+            .document(taskId)
+            .delete()
+            .await()
+    }
 }

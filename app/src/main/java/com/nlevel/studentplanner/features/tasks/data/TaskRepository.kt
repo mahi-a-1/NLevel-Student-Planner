@@ -24,6 +24,7 @@ class TaskRepository(
         }
     }
 
+    // Add a new task.
     suspend fun addTask(
         title: String,
         description: String,
@@ -55,18 +56,92 @@ class TaskRepository(
         )
 
         return try {
-            // Save locally first.
             taskDao.insertTask(task)
-
-            // Upload the complete task to Firestore.
             remoteDataSource.uploadTask(task)
-
-            // Mark as synchronized after successful upload.
             taskDao.markTaskAsSynced(task.id, userId)
 
             Result.success(Unit)
         } catch (exception: Exception) {
-            // The task remains saved locally if cloud upload fails.
+            Result.failure(exception)
+        }
+    }
+
+    // Edit an existing task.
+    suspend fun editTask(
+        taskId: String,
+        title: String,
+        description: String,
+        category: String,
+        date: String,
+        startTime: String,
+        endTime: String
+    ): Result<Unit> {
+
+        val userId = firebaseAuth.currentUser?.uid
+            ?: return Result.failure(
+                IllegalStateException("You must be signed in to edit a task.")
+            )
+
+        return try {
+            val existingTask = taskDao.getTask(taskId, userId)
+                ?: return Result.failure(
+                    NoSuchElementException("Task not found.")
+                )
+
+            val updatedTask = existingTask.copy(
+                title = title.trim(),
+                description = description.trim(),
+                category = category,
+                date = date,
+                startTime = startTime,
+                endTime = endTime,
+                updatedAt = System.currentTimeMillis(),
+                isSynced = false
+            )
+
+            val updatedRows = taskDao.updateTask(updatedTask)
+
+            if (updatedRows == 0) {
+                return Result.failure(
+                    NoSuchElementException("Task could not be updated.")
+                )
+            }
+            remoteDataSource.uploadTask(updatedTask)
+
+            taskDao.markTaskAsSynced(taskId, userId)
+
+            Result.success(Unit)
+
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    // Delete an existing task.
+    suspend fun deleteTask(taskId: String): Result<Unit> {
+
+        val userId = firebaseAuth.currentUser?.uid
+            ?: return Result.failure(
+                IllegalStateException("You must be signed in to delete a task.")
+            )
+
+        return try {
+            val existingTask = taskDao.getTask(taskId, userId)
+                ?: return Result.failure(
+                    NoSuchElementException("Task not found.")
+                )
+
+            taskDao.markTaskAsDeleted(
+                taskId = taskId,
+                userId = userId,
+                updatedAt = System.currentTimeMillis()
+            )
+
+            remoteDataSource.deleteTask(userId, taskId)
+
+            Result.success(Unit)
+
+        } catch (exception: Exception) {
             Result.failure(exception)
         }
     }
