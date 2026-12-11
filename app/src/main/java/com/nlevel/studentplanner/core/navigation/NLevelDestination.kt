@@ -9,12 +9,14 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,6 +71,14 @@ enum class NLevelDestination(
         titleRes = R.string.title_study_planner,
         selectedIcon = Icons.AutoMirrored.Rounded.MenuBook,
         unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook,
+        showInBottomBar = true
+    ),
+    PROFILE(
+        route = "profile",
+        labelRes = R.string.nav_profile,
+        titleRes = R.string.title_profile,
+        selectedIcon = Icons.Rounded.Person,
+        unselectedIcon = Icons.Outlined.Person,
         showInBottomBar = true
     ),
     STATISTICS(

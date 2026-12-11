@@ -16,7 +16,10 @@ import com.nlevel.studentplanner.features.auth.presentation.WelcomeScreen
 import com.nlevel.studentplanner.features.calendar.CalendarScreen
 import com.nlevel.studentplanner.features.dashboard.DashboardScreen
 import com.nlevel.studentplanner.features.onboarding.presentation.OnboardingScreen
+import com.nlevel.studentplanner.features.profile.ProfileScreen
+import com.nlevel.studentplanner.features.rate_us.RateUsScreen
 import com.nlevel.studentplanner.features.reminders.RemindersScreen
+import com.nlevel.studentplanner.features.reports.ReportsScreen
 import com.nlevel.studentplanner.features.settings.SettingsScreen
 import com.nlevel.studentplanner.features.statistics.StatisticsScreen
 import com.nlevel.studentplanner.features.study_planner.StudyPlannerScreen
@@ -33,13 +36,15 @@ object AuthRoutes {
     const val REGISTER = "register"
     const val SET_PASSWORD = "set_password"
     const val SETTINGS = "settings"
+    const val REPORTS = "reports"
+    const val RATE_US = "rate_us"
 }
 
 @Composable
 fun NLevelNavHost(
     navController: NavHostController,
     startDestination: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
 
@@ -129,6 +134,14 @@ fun NLevelNavHost(
             )
         }
 
+        composable(AuthRoutes.REPORTS) {
+            ReportsScreen()
+        }
+
+        composable(AuthRoutes.RATE_US) {
+            RateUsScreen()
+        }
+
         composable(NLevelDestination.DASHBOARD.route) {
             DashboardScreen(
                 onOpenStatistics = {
@@ -162,6 +175,29 @@ fun NLevelNavHost(
 
         composable(NLevelDestination.STUDY.route) {
             StudyPlannerScreen()
+        }
+
+        composable(NLevelDestination.PROFILE.route) {
+            ProfileScreen(
+                onNavigateToSettings = {
+                    navController.navigate(AuthRoutes.SETTINGS)
+                },
+                onNavigateToReports = {
+                    navController.navigate(AuthRoutes.REPORTS)
+                },
+                onNavigateToRateUs = {
+                    navController.navigate(AuthRoutes.RATE_US)
+                },
+                onLogout = {
+                    FirebaseAuth.getInstance().signOut()
+                    navController.navigate(AuthRoutes.WELCOME) {
+                        popUpTo(0) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                }
+            )
         }
 
         composable(NLevelDestination.STATISTICS.route) {
