@@ -1,8 +1,5 @@
-
 package com.nlevel.studentplanner.features.settings
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import com.google.firebase.auth.FirebaseAuth
 
 private val settingsAvatarOptions = listOf(
@@ -145,12 +145,9 @@ fun SettingsScreen(
                                             context.getSharedPreferences(
                                                 "nlevel_profiles",
                                                 Context.MODE_PRIVATE
-                                            ).edit()
-                                                .putString(
-                                                    "avatar_$userId",
-                                                    avatar
-                                                )
-                                                .apply()
+                                            ).edit {
+                                                putString("avatar_$userId", avatar)
+                                            }
                                         }
                                     },
                                 contentAlignment = Alignment.Center
@@ -193,7 +190,8 @@ fun SettingsScreen(
 
                 Text(
                     text = "Account ID: ${currentUser?.uid ?: "Not available"}",
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
