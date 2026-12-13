@@ -53,7 +53,6 @@ private val NLevelShapes = Shapes(
 
 @Composable
 fun NLevelTheme(
-    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(

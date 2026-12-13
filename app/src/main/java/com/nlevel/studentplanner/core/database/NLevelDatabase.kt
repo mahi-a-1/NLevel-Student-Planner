@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [TaskEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class NLevelDatabase : RoomDatabase() {
@@ -39,8 +39,16 @@ abstract class NLevelDatabase : RoomDatabase() {
                 db.execSQL(
                     """
                     UPDATE tasks
-                    SET date = date(createdAt / 1000, 'unixepoch', 'localtime')
+                    SET date = date(createdAt / 1000, 'unixODBC', 'localtime')
                     """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE tasks ADD COLUMN isCompleted INTEGER NOT NULL DEFAULT 0"
                 )
             }
         }

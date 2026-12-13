@@ -1,4 +1,3 @@
-
 package com.nlevel.studentplanner.features.tasks.data
 
 import com.google.firebase.auth.FirebaseAuth
@@ -8,16 +7,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.util.UUID
 
-class TaskRepository(
-    private val taskDao: TaskDao,
-    private val remoteDataSource: TaskRemoteDataSource,
-    private val firebaseAuth: FirebaseAuth
+open class TaskRepository(
+    private val taskDao: TaskDao? = null,
+    private val remoteDataSource: TaskRemoteDataSource? = null,
+    private val firebaseAuth: FirebaseAuth? = null
 ) {
 
-    fun observeTasks(): Flow<List<TaskEntity>> {
-        val userId = firebaseAuth.currentUser?.uid
+    open fun observeTasks(): Flow<List<TaskEntity>> {
+        val userId = firebaseAuth?.currentUser?.uid
 
-        return if (userId == null) {
+        return if (userId == null || taskDao == null) {
             flowOf(emptyList())
         } else {
             taskDao.observeTasks(userId)
@@ -34,7 +33,8 @@ class TaskRepository(
         endTime: String
     ): Result<Unit> {
 
-        val userId = firebaseAuth.currentUser?.uid
+        val dao = taskDao ?: return Result.failure(IllegalStateException("No database available."))
+        val userId = firebaseAuth?.currentUser?.uid
             ?: return Result.failure(
                 IllegalStateException("You must be signed in to add a task.")
             )
@@ -56,9 +56,9 @@ class TaskRepository(
         )
 
         return try {
-            taskDao.insertTask(task)
-            remoteDataSource.uploadTask(task)
-            taskDao.markTaskAsSynced(task.id, userId)
+            dao.insertTask(task)
+            remoteDataSource?.uploadTask(task)
+            dao.markTaskAsSynced(task.id, userId)
 
             Result.success(Unit)
         } catch (exception: Exception) {
@@ -77,13 +77,14 @@ class TaskRepository(
         endTime: String
     ): Result<Unit> {
 
-        val userId = firebaseAuth.currentUser?.uid
+        val dao = taskDao ?: return Result.failure(IllegalStateException("No database available."))
+        val userId = firebaseAuth?.currentUser?.uid
             ?: return Result.failure(
                 IllegalStateException("You must be signed in to edit a task.")
             )
 
         return try {
-            val existingTask = taskDao.getTask(taskId, userId)
+            val existingTask = dao.getTask(taskId, userId)
                 ?: return Result.failure(
                     NoSuchElementException("Task not found.")
                 )
@@ -99,16 +100,16 @@ class TaskRepository(
                 isSynced = false
             )
 
-            val updatedRows = taskDao.updateTask(updatedTask)
+            val updatedRows = dao.updateTask(updatedTask)
 
             if (updatedRows == 0) {
                 return Result.failure(
                     NoSuchElementException("Task could not be updated.")
                 )
             }
-            remoteDataSource.uploadTask(updatedTask)
+            remoteDataSource?.uploadTask(updatedTask)
 
-            taskDao.markTaskAsSynced(taskId, userId)
+            dao.markTaskAsSynced(taskId, userId)
 
             Result.success(Unit)
 
@@ -120,27 +121,57 @@ class TaskRepository(
     // Delete an existing task.
     suspend fun deleteTask(taskId: String): Result<Unit> {
 
-        val userId = firebaseAuth.currentUser?.uid
+        val dao = taskDao ?: return Result.failure(IllegalStateException("No database available."))
+        val userId = firebaseAuth?.currentUser?.uid
             ?: return Result.failure(
                 IllegalStateException("You must be signed in to delete a task.")
             )
 
         return try {
-            val existingTask = taskDao.getTask(taskId, userId)
-                ?: return Result.failure(
-                    NoSuchElementException("Task not found.")
-                )
 
-            taskDao.markTaskAsDeleted(
+            dao.markTaskAsDeleted(
                 taskId = taskId,
                 userId = userId,
                 updatedAt = System.currentTimeMillis()
             )
 
-            remoteDataSource.deleteTask(userId, taskId)
+            remoteDataSource?.deleteTask(userId, taskId)
 
             Result.success(Unit)
 
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    // Toggle task completion status.
+    suspend fun toggleTaskCompleted(
+        taskId: String,
+        isCompleted: Boolean
+    ): Result<Unit> {
+
+        val dao = taskDao ?: return Result.failure(IllegalStateException("No database available."))
+        val userId = firebaseAuth?.currentUser?.uid
+            ?: return Result.failure(
+                IllegalStateException("You must be signed in to update task status.")
+            )
+
+        return try {
+            val now = System.currentTimeMillis()
+            dao.updateTaskCompletion(
+                taskId = taskId,
+                userId = userId,
+                isCompleted = isCompleted,
+                updatedAt = now
+            )
+
+            val updatedTask = dao.getTask(taskId, userId)
+            if (updatedTask != null) {
+                remoteDataSource?.uploadTask(updatedTask)
+                dao.markTaskAsSynced(taskId, userId)
+            }
+
+            Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)
         }

@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -259,6 +260,9 @@ fun TasksScreen(
 
                         TaskCard(
                             task = task,
+                            onToggleComplete = { isCompleted ->
+                                viewModel.toggleTaskCompleted(task.id, isCompleted)
+                            },
                             onEdit = {
                                 editingTask = task
                                 showCreateSheet = true
@@ -442,6 +446,7 @@ private fun DateSelectorItem(
 @Composable
 private fun TaskCard(
     task: TaskEntity,
+    onToggleComplete: (Boolean) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -458,11 +463,23 @@ private fun TaskCard(
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            Text(
-                text = task.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Checkbox(
+                    checked = task.isCompleted,
+                    onCheckedChange = onToggleComplete
+                )
+            }
 
             if (task.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
