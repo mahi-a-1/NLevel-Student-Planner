@@ -77,4 +77,20 @@ interface TaskDao {
         userId: String,
         updatedAt: Long
     )
+
+    // Update completion status of a task.
+    @Query("""
+        UPDATE tasks
+        SET isCompleted = :isCompleted,
+            isSynced = 0,
+            updatedAt = :updatedAt
+        WHERE id = :taskId
+        AND userId = :userId
+    """)
+    suspend fun updateTaskCompletion(
+        taskId: String,
+        userId: String,
+        isCompleted: Boolean,
+        updatedAt: Long
+    )
 }

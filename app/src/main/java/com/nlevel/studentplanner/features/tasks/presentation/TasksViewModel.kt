@@ -83,4 +83,16 @@ class TasksViewModel(
             onResult(result)
         }
     }
+
+    // Toggle completion status of a task.
+    fun toggleTaskCompleted(
+        taskId: String,
+        isCompleted: Boolean,
+        onResult: ((Result<Unit>) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            val result = repository.toggleTaskCompleted(taskId, isCompleted)
+            onResult?.invoke(result)
+        }
+    }
 }

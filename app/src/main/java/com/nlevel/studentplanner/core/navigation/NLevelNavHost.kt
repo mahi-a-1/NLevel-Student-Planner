@@ -20,7 +20,9 @@ import com.nlevel.studentplanner.features.profile.ProfileScreen
 import com.nlevel.studentplanner.features.rate_us.RateUsScreen
 import com.nlevel.studentplanner.features.reminders.RemindersScreen
 import com.nlevel.studentplanner.features.reports.ReportsScreen
+import com.nlevel.studentplanner.features.reports.presentation.ReportsViewModel
 import com.nlevel.studentplanner.features.settings.SettingsScreen
+import com.nlevel.studentplanner.features.settings.presentation.SettingsViewModel
 import com.nlevel.studentplanner.features.statistics.StatisticsScreen
 import com.nlevel.studentplanner.features.study_planner.StudyPlannerScreen
 import com.nlevel.studentplanner.features.tasks.TasksScreen
@@ -28,6 +30,7 @@ import com.nlevel.studentplanner.features.timetable.TimetableScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nlevel.studentplanner.NLevelApplication
 import com.nlevel.studentplanner.features.tasks.presentation.TasksViewModel
+import androidx.core.content.edit
 
 object AuthRoutes {
     const val ONBOARDING = "onboarding"
@@ -60,9 +63,9 @@ fun NLevelNavHost(
                     context.getSharedPreferences(
                         "nlevel_preferences",
                         Context.MODE_PRIVATE
-                    ).edit()
-                        .putBoolean("onboarding_completed", true)
-                        .apply()
+                    ).edit {
+                        putBoolean("onboarding_completed", true)
+                    }
 
                     navController.navigate(AuthRoutes.WELCOME) {
                         popUpTo(AuthRoutes.ONBOARDING) {
@@ -118,7 +121,13 @@ fun NLevelNavHost(
         }
 
         composable(AuthRoutes.SETTINGS) {
+            val appContainer = (context.applicationContext as NLevelApplication).container
+            val settingsViewModel: SettingsViewModel = viewModel(
+                factory = appContainer.settingsViewModelFactory
+            )
+
             SettingsScreen(
+                viewModel = settingsViewModel,
                 onLogout = {
                     // Sign out from Firebase
                     FirebaseAuth.getInstance().signOut()
@@ -135,7 +144,14 @@ fun NLevelNavHost(
         }
 
         composable(AuthRoutes.REPORTS) {
-            ReportsScreen()
+            val appContainer = (context.applicationContext as NLevelApplication).container
+            val reportsViewModel: ReportsViewModel = viewModel(
+                factory = appContainer.reportsViewModelFactory
+            )
+
+            ReportsScreen(
+                viewModel = reportsViewModel
+            )
         }
 
         composable(AuthRoutes.RATE_US) {
