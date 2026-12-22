@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +41,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import com.google.firebase.auth.FirebaseAuth
 import com.nlevel.studentplanner.ui.theme.NLevelTheme
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +54,8 @@ fun RateUsBottomSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     onSubmitRating: (rating: Int, feedback: String) -> Unit = { _, _ -> }
 ) {
+    val coroutineScope = rememberCoroutineScope()
+
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
@@ -58,7 +64,15 @@ fun RateUsBottomSheet(
         modifier = modifier
     ) {
         RateUsBottomSheetContent(
-            onDismiss = onDismissRequest,
+            onDismiss = {
+                coroutineScope.launch {
+                    sheetState.hide()
+                }.invokeOnCompletion {
+                    if (!sheetState.isVisible) {
+                        onDismissRequest()
+                    }
+                }
+            },
             onSubmitRating = onSubmitRating
         )
     }
@@ -161,6 +175,15 @@ fun RateUsBottomSheetContent(
             Button(
                 onClick = {
                     if (rating > 0) {
+                        // Persist rating & feedback locally in SharedPreferences
+                        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+                        context.getSharedPreferences("nlevel_ratings", Context.MODE_PRIVATE).edit {
+                            putInt("rating_$userId", rating)
+                            putString("feedback_$userId", feedbackText)
+                            putLong("rating_timestamp_$userId", System.currentTimeMillis())
+                            putBoolean("has_rated_$userId", true)
+                        }
+
                         onSubmitRating(rating, feedbackText)
                         triggerGooglePlayReviewHook(context, rating)
                         isSubmitted = true
