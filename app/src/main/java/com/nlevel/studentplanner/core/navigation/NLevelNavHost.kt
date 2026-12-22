@@ -155,7 +155,11 @@ fun NLevelNavHost(
         }
 
         composable(AuthRoutes.RATE_US) {
-            RateUsScreen()
+            RateUsScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         composable(NLevelDestination.DASHBOARD.route) {
