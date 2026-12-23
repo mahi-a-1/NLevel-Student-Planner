@@ -26,9 +26,10 @@ class FakeTaskDao(private val tasks: List<TaskEntity>) : TaskDao {
     override suspend fun insertTask(task: TaskEntity) {}
     override suspend fun insertTasks(tasks: List<TaskEntity>) {}
     override suspend fun updateTask(task: TaskEntity): Int = 1
-    override suspend fun markTaskAsSynced(taskId: String, userId: String) {}
+    override suspend fun markTaskAsSynced(taskId: String, userId: String, updatedAt: Long) {}
     override suspend fun markTaskAsDeleted(taskId: String, userId: String, updatedAt: Long) {}
-    override suspend fun updateTaskCompletion(taskId: String, userId: String, isCompleted: Boolean, updatedAt: Long) {}
+    override suspend fun updateTaskCompletion(taskId: String, userId: String, isCompleted: Boolean, updatedAt: Long): Int = 1
+    override suspend fun setTaskCompletion(taskId: String, userId: String, isCompleted: Boolean, updatedAt: Long): Int = 1
 }
 
 class FakeTaskRepository(private val taskDao: TaskDao) : TaskRepository(
