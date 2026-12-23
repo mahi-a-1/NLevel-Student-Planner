@@ -7,19 +7,19 @@ import org.junit.Test
 
 class NLevelDestinationTest {
     @Test
-    fun bottomBarDestinations_containsPrimaryModulesIncludingProfile() {
+    fun bottomBarDestinations_hasFiveTabsWithTasksInTheCenter() {
         val bottomTabs = NLevelDestination.bottomBarDestinations
         assertEquals(
             listOf(
                 NLevelDestination.DASHBOARD,
-                NLevelDestination.TIMETABLE,
-                NLevelDestination.TASKS,
                 NLevelDestination.CALENDAR,
+                NLevelDestination.TASKS,
                 NLevelDestination.STUDY,
                 NLevelDestination.PROFILE
             ),
             bottomTabs
         )
+        assertEquals(NLevelDestination.TASKS, bottomTabs[2])
     }
 
     @Test

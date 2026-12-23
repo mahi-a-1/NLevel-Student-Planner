@@ -3,8 +3,12 @@ package com.nlevel.studentplanner.core.navigation
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -17,6 +21,9 @@ import com.nlevel.studentplanner.features.calendar.CalendarScreen
 import com.nlevel.studentplanner.features.dashboard.DashboardScreen
 import com.nlevel.studentplanner.features.onboarding.presentation.OnboardingScreen
 import com.nlevel.studentplanner.features.profile.ProfileScreen
+import com.nlevel.studentplanner.features.reminders.presentation.ReminderViewModel
+import com.nlevel.studentplanner.features.schedule.ScheduleViewModel
+import com.nlevel.studentplanner.features.study_planner.presentation.StudyViewModel
 import com.nlevel.studentplanner.features.rate_us.RateUsScreen
 import com.nlevel.studentplanner.features.reminders.RemindersScreen
 import com.nlevel.studentplanner.features.reports.ReportsScreen
@@ -24,7 +31,6 @@ import com.nlevel.studentplanner.features.settings.SettingsScreen
 import com.nlevel.studentplanner.features.statistics.StatisticsScreen
 import com.nlevel.studentplanner.features.study_planner.StudyPlannerScreen
 import com.nlevel.studentplanner.features.tasks.TasksScreen
-import com.nlevel.studentplanner.features.timetable.TimetableScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nlevel.studentplanner.NLevelApplication
 import com.nlevel.studentplanner.features.tasks.presentation.TasksViewModel
@@ -143,7 +149,22 @@ fun NLevelNavHost(
         }
 
         composable(NLevelDestination.DASHBOARD.route) {
+            val appContainer = (context.applicationContext as NLevelApplication).container
+            LaunchedEffect(appContainer.taskRepository) {
+                appContainer.taskRepository.requestPendingSync()
+            }
+            val tasksFlow = remember(appContainer.taskRepository) {
+                appContainer.taskRepository.observeTasks()
+            }
+            val tasks by tasksFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+            val scheduleViewModel: ScheduleViewModel = viewModel(
+                factory = appContainer.scheduleViewModelFactory
+            )
+            val courses by scheduleViewModel.courses.collectAsStateWithLifecycle()
+
             DashboardScreen(
+                tasks = tasks,
+                courses = courses,
                 onOpenStatistics = {
                     navController.navigate(NLevelDestination.STATISTICS.route)
                 },
@@ -151,10 +172,6 @@ fun NLevelNavHost(
                     navController.navigate(NLevelDestination.REMINDERS.route)
                 }
             )
-        }
-
-        composable(NLevelDestination.TIMETABLE.route) {
-            TimetableScreen()
         }
 
         composable(NLevelDestination.TASKS.route) {
@@ -170,11 +187,25 @@ fun NLevelNavHost(
         }
 
         composable(NLevelDestination.CALENDAR.route) {
-            CalendarScreen()
+            val appContainer = (context.applicationContext as NLevelApplication).container
+            val scheduleViewModel: ScheduleViewModel = viewModel(
+                factory = appContainer.scheduleViewModelFactory
+            )
+            val tasksViewModel: TasksViewModel = viewModel(
+                factory = appContainer.tasksViewModelFactory
+            )
+            CalendarScreen(
+                scheduleViewModel = scheduleViewModel,
+                tasksViewModel = tasksViewModel
+            )
         }
 
         composable(NLevelDestination.STUDY.route) {
-            StudyPlannerScreen()
+            val appContainer = (context.applicationContext as NLevelApplication).container
+            val studyViewModel: StudyViewModel = viewModel(
+                factory = appContainer.studyViewModelFactory
+            )
+            StudyPlannerScreen(viewModel = studyViewModel)
         }
 
         composable(NLevelDestination.PROFILE.route) {
@@ -201,11 +232,51 @@ fun NLevelNavHost(
         }
 
         composable(NLevelDestination.STATISTICS.route) {
-            StatisticsScreen()
+            val appContainer = (context.applicationContext as NLevelApplication).container
+            LaunchedEffect(appContainer.taskRepository) {
+                appContainer.taskRepository.requestPendingSync()
+            }
+            val tasksFlow = remember(appContainer.taskRepository) {
+                appContainer.taskRepository.observeTasks()
+            }
+            val tasks by tasksFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+            val scheduleViewModel: ScheduleViewModel = viewModel(
+                factory = appContainer.scheduleViewModelFactory
+            )
+            val courses by scheduleViewModel.courses.collectAsStateWithLifecycle()
+            val events by scheduleViewModel.events.collectAsStateWithLifecycle()
+            val studyViewModel: StudyViewModel = viewModel(
+                factory = appContainer.studyViewModelFactory
+            )
+            val sessions by studyViewModel.sessions.collectAsStateWithLifecycle()
+            StatisticsScreen(
+                tasks = tasks,
+                courses = courses,
+                events = events,
+                sessions = sessions
+            )
         }
 
         composable(NLevelDestination.REMINDERS.route) {
-            RemindersScreen()
+            val appContainer = (context.applicationContext as NLevelApplication).container
+            val reminderViewModel: ReminderViewModel = viewModel(
+                factory = appContainer.reminderViewModelFactory
+            )
+            val tasksViewModel: TasksViewModel = viewModel(
+                factory = appContainer.tasksViewModelFactory
+            )
+            val scheduleViewModel: ScheduleViewModel = viewModel(
+                factory = appContainer.scheduleViewModelFactory
+            )
+            val studyViewModel: StudyViewModel = viewModel(
+                factory = appContainer.studyViewModelFactory
+            )
+            RemindersScreen(
+                reminderViewModel = reminderViewModel,
+                tasksViewModel = tasksViewModel,
+                scheduleViewModel = scheduleViewModel,
+                studyViewModel = studyViewModel
+            )
         }
     }
 }
