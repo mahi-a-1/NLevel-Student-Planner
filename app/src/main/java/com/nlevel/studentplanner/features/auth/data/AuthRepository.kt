@@ -39,6 +39,14 @@ sealed class PasswordUpdateResult {
     ) : PasswordUpdateResult()
 }
 
+sealed class PasswordResetResult {
+    data object Success : PasswordResetResult()
+
+    data class Error(
+        val message: String
+    ) : PasswordResetResult()
+}
+
 class AuthRepository(
     private val firebaseAuth: FirebaseAuth
 ) {
@@ -275,6 +283,47 @@ class AuthRepository(
             } else {
                 executeUpdate()
             }
+        }
+    }
+
+    suspend fun sendPasswordResetEmail(
+        email: String
+    ): PasswordResetResult {
+        return suspendCancellableCoroutine { continuation ->
+            firebaseAuth
+                .sendPasswordResetEmail(email.trim())
+                .addOnCompleteListener { task ->
+                    if (!continuation.isActive) return@addOnCompleteListener
+
+                    val result = if (task.isSuccessful) {
+                        PasswordResetResult.Success
+                    } else {
+                        val exception = task.exception
+                        val message = when (
+                            (exception as? FirebaseAuthException)?.errorCode
+                        ) {
+                            "ERROR_INVALID_EMAIL" ->
+                                "Please enter a valid email address."
+
+                            "ERROR_USER_NOT_FOUND" ->
+                                "No account found with this email address."
+
+                            "ERROR_TOO_MANY_REQUESTS" ->
+                                "Too many attempts. Please try again later."
+
+                            "ERROR_NETWORK_REQUEST_FAILED" ->
+                                "Network error. Please check your connection."
+
+                            else ->
+                                exception?.localizedMessage
+                                    ?: "Failed to send reset email. Please try again."
+                        }
+
+                        PasswordResetResult.Error(message)
+                    }
+
+                    continuation.resume(result)
+                }
         }
     }
 }
