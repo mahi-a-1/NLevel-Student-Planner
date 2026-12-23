@@ -38,12 +38,15 @@ import com.nlevel.studentplanner.NLevelApplication
 import com.nlevel.studentplanner.features.tasks.presentation.TasksViewModel
 import androidx.core.content.edit
 
+import com.nlevel.studentplanner.features.auth.presentation.ForgotPasswordScreen
+
 object AuthRoutes {
     const val ONBOARDING = "onboarding"
     const val WELCOME = "welcome"
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val SET_PASSWORD = "set_password"
+    const val FORGOT_PASSWORD = "forgot_password"
     const val SETTINGS = "settings"
     const val REPORTS = "reports"
     const val RATE_US = "rate_us"
@@ -98,8 +101,22 @@ fun NLevelNavHost(
                 onNavigateToRegister = {
                     navController.navigate(AuthRoutes.REGISTER)
                 },
+                onNavigateToForgotPassword = {
+                    navController.navigate(AuthRoutes.FORGOT_PASSWORD)
+                },
                 onGoogleSignInSuccess = {
                     navController.navigate(AuthRoutes.SET_PASSWORD)
+                }
+            )
+        }
+
+        composable(AuthRoutes.FORGOT_PASSWORD) {
+            ForgotPasswordScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToLogin = {
+                    navController.popBackStack()
                 }
             )
         }
