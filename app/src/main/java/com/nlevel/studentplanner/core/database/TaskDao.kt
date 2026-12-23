@@ -57,10 +57,12 @@ interface TaskDao {
         SET isSynced = 1
         WHERE id = :taskId
         AND userId = :userId
+        AND updatedAt = :updatedAt
     """)
     suspend fun markTaskAsSynced(
         taskId: String,
-        userId: String
+        userId: String,
+        updatedAt: Long
     )
 
     // Mark a task for deletion without removing it locally.
@@ -77,4 +79,20 @@ interface TaskDao {
         userId: String,
         updatedAt: Long
     )
+
+    @Query("""
+        UPDATE tasks
+        SET isCompleted = :isCompleted,
+            isSynced = 0,
+            updatedAt = :updatedAt
+        WHERE id = :taskId
+        AND userId = :userId
+        AND isDeleted = 0
+    """)
+    suspend fun setTaskCompletion(
+        taskId: String,
+        userId: String,
+        isCompleted: Boolean,
+        updatedAt: Long
+    ): Int
 }

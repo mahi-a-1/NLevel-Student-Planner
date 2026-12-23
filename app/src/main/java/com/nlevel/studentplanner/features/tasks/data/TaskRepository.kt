@@ -10,7 +10,8 @@ import java.util.UUID
 
 class TaskRepository(
     private val taskDao: TaskDao,
-    private val remoteDataSource: TaskRemoteDataSource,
+    private val remoteDataSource: TaskSyncDataSource,
+    private val taskSyncScheduler: TaskSyncScheduler,
     private val firebaseAuth: FirebaseAuth
 ) {
 
@@ -22,6 +23,21 @@ class TaskRepository(
         } else {
             taskDao.observeTasks(userId)
         }
+    }
+
+    fun requestPendingSync() {
+        firebaseAuth.currentUser?.uid?.let(taskSyncScheduler::enqueue)
+    }
+
+    suspend fun synchronizePendingTasks(userId: String): Boolean {
+        if (firebaseAuth.currentUser?.uid != userId) return false
+        synchronizePendingTasks(
+            tasks = taskDao.getPendingSyncTasks(userId),
+            remoteDataSource = remoteDataSource
+        ) { task ->
+            taskDao.markTaskAsSynced(task.id, userId, task.updatedAt)
+        }
+        return true
     }
 
     // Add a new task.
@@ -57,9 +73,7 @@ class TaskRepository(
 
         return try {
             taskDao.insertTask(task)
-            remoteDataSource.uploadTask(task)
-            taskDao.markTaskAsSynced(task.id, userId)
-
+            taskSyncScheduler.enqueue(userId)
             Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)
@@ -87,6 +101,9 @@ class TaskRepository(
                 ?: return Result.failure(
                     NoSuchElementException("Task not found.")
                 )
+            if (existingTask.isDeleted) {
+                return Result.failure(NoSuchElementException("Task not found."))
+            }
 
             val updatedTask = existingTask.copy(
                 title = title.trim(),
@@ -106,9 +123,7 @@ class TaskRepository(
                     NoSuchElementException("Task could not be updated.")
                 )
             }
-            remoteDataSource.uploadTask(updatedTask)
-
-            taskDao.markTaskAsSynced(taskId, userId)
+            taskSyncScheduler.enqueue(userId)
 
             Result.success(Unit)
 
@@ -126,10 +141,11 @@ class TaskRepository(
             )
 
         return try {
-            val existingTask = taskDao.getTask(taskId, userId)
-                ?: return Result.failure(
+            if (taskDao.getTask(taskId, userId) == null) {
+                return Result.failure(
                     NoSuchElementException("Task not found.")
                 )
+            }
 
             taskDao.markTaskAsDeleted(
                 taskId = taskId,
@@ -137,10 +153,49 @@ class TaskRepository(
                 updatedAt = System.currentTimeMillis()
             )
 
-            remoteDataSource.deleteTask(userId, taskId)
-
+            taskSyncScheduler.enqueue(userId)
             Result.success(Unit)
 
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun setTaskCompletion(
+        taskId: String,
+        isCompleted: Boolean
+    ): Result<Unit> {
+        val userId = firebaseAuth.currentUser?.uid
+            ?: return Result.failure(
+                IllegalStateException("You must be signed in to update a task.")
+            )
+
+        return try {
+            val existingTask = taskDao.getTask(taskId, userId)
+                ?: return Result.failure(
+                    NoSuchElementException("Task not found.")
+                )
+
+            val updatedTask = existingTask.copy(
+                isCompleted = isCompleted,
+                updatedAt = System.currentTimeMillis(),
+                isSynced = false
+            )
+            val updatedRows = taskDao.setTaskCompletion(
+                taskId = taskId,
+                userId = userId,
+                isCompleted = isCompleted,
+                updatedAt = updatedTask.updatedAt
+            )
+
+            if (updatedRows == 0) {
+                return Result.failure(
+                    NoSuchElementException("Task could not be updated.")
+                )
+            }
+
+            taskSyncScheduler.enqueue(userId)
+            Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)
         }

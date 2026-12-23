@@ -83,4 +83,15 @@ class TasksViewModel(
             onResult(result)
         }
     }
+
+    fun setTaskCompletion(
+        taskId: String,
+        isCompleted: Boolean,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = repository.setTaskCompletion(taskId, isCompleted)
+            onResult(result)
+        }
+    }
 }
