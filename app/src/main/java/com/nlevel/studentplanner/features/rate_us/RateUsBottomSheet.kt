@@ -37,12 +37,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.google.firebase.auth.FirebaseAuth
+import com.nlevel.studentplanner.R
 import com.nlevel.studentplanner.ui.theme.NLevelTheme
 import kotlinx.coroutines.launch
 
@@ -98,14 +100,14 @@ fun RateUsBottomSheetContent(
     ) {
         if (!isSubmitted) {
             Text(
-                text = "Rate Us",
+                text = stringResource(R.string.rate_us_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = "How is your experience with NLEVEL Student Planner?\nWe'd love to hear your feedback!",
+                text = stringResource(R.string.rate_us_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -137,11 +139,11 @@ fun RateUsBottomSheetContent(
             if (rating > 0) {
                 Text(
                     text = when (rating) {
-                        1 -> "Poor"
-                        2 -> "Fair"
-                        3 -> "Good"
-                        4 -> "Very Good"
-                        5 -> "Excellent!"
+                        1 -> stringResource(R.string.rate_us_rating_poor)
+                        2 -> stringResource(R.string.rate_us_rating_fair)
+                        3 -> stringResource(R.string.rate_us_rating_good)
+                        4 -> stringResource(R.string.rate_us_rating_very_good)
+                        5 -> stringResource(R.string.rate_us_rating_excellent)
                         else -> ""
                     },
                     style = MaterialTheme.typography.titleMedium,
@@ -159,7 +161,7 @@ fun RateUsBottomSheetContent(
                     .height(110.dp),
                 placeholder = {
                     Text(
-                        text = "Tell us what you think... (optional)",
+                        text = stringResource(R.string.rate_us_placeholder_feedback),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -196,7 +198,7 @@ fun RateUsBottomSheetContent(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    text = "Submit Feedback",
+                    text = stringResource(R.string.rate_us_btn_submit),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -218,14 +220,14 @@ fun RateUsBottomSheetContent(
                 )
 
                 Text(
-                    text = "Thank You!",
+                    text = stringResource(R.string.rate_us_thank_you_title),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
-                    text = "Your feedback helps us make NLEVEL Student Planner even better.",
+                    text = stringResource(R.string.rate_us_thank_you_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -239,7 +241,7 @@ fun RateUsBottomSheetContent(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
-                        text = "Done",
+                        text = stringResource(R.string.rate_us_btn_done),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

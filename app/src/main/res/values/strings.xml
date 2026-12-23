@@ -17,4 +17,29 @@
     <string name="cd_navigate_back">Back</string>
     <string name="cd_open_statistics">Open statistics</string>
     <string name="cd_open_reminders">Open reminders</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_title_dream_big">DREAM BIG</string>
+    <string name="onboarding_desc_dream_big">Your future is bigger than your circumstances.</string>
+    <string name="onboarding_title_plan_journey">PLAN YOUR JOURNEY</string>
+    <string name="onboarding_desc_plan_journey">Turn your dreams into daily plans.</string>
+    <string name="onboarding_title_become_more">BECOME MORE</string>
+    <string name="onboarding_desc_become_more">Small steps today. A stronger you tomorrow.</string>
+
+    <!-- Rate Us -->
+    <string name="rate_us_title">Rate Us</string>
+    <string name="rate_us_subtitle">How is your experience with NLEVEL Student Planner?\nWe\'d love to hear your feedback!</string>
+    <string name="rate_us_rating_poor">Poor</string>
+    <string name="rate_us_rating_fair">Fair</string>
+    <string name="rate_us_rating_good">Good</string>
+    <string name="rate_us_rating_very_good">Very Good</string>
+    <string name="rate_us_rating_excellent">Excellent!</string>
+    <string name="rate_us_placeholder_feedback">Tell us what you think&#8230; (optional)</string>
+    <string name="rate_us_btn_submit">Submit Feedback</string>
+    <string name="rate_us_thank_you_title">Thank You!</string>
+    <string name="rate_us_thank_you_message">Your feedback helps us make NLEVEL Student Planner even better.</string>
+    <string name="rate_us_btn_done">Done</string>
 </resources>
