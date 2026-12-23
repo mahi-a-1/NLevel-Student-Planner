@@ -31,6 +31,14 @@ sealed class LinkPasswordResult {
     ) : LinkPasswordResult()
 }
 
+sealed class PasswordUpdateResult {
+    data object Success : PasswordUpdateResult()
+
+    data class Error(
+        val message: String
+    ) : PasswordUpdateResult()
+}
+
 class AuthRepository(
     private val firebaseAuth: FirebaseAuth
 ) {
@@ -219,6 +227,54 @@ class AuthRepository(
 
                     continuation.resume(result)
                 }
+        }
+    }
+
+    suspend fun updatePassword(
+        currentPassword: String?,
+        newPassword: String
+    ): PasswordUpdateResult {
+        return suspendCancellableCoroutine { continuation ->
+            val user = firebaseAuth.currentUser
+            if (user == null) {
+                continuation.resume(PasswordUpdateResult.Error("No user is signed in."))
+                return@suspendCancellableCoroutine
+            }
+
+            val email = user.email
+            val executeUpdate = {
+                user.updatePassword(newPassword)
+                    .addOnCompleteListener { task ->
+                        if (!continuation.isActive) return@addOnCompleteListener
+                        if (task.isSuccessful) {
+                            continuation.resume(PasswordUpdateResult.Success)
+                        } else {
+                            val exception = task.exception
+                            val message = when ((exception as? FirebaseAuthException)?.errorCode) {
+                                "ERROR_WEAK_PASSWORD" -> "Password is too weak. Please choose a stronger password."
+                                "ERROR_REQUIRES_RECENT_LOGIN" -> "Please re-enter your current password or log in again to change password."
+                                else -> exception?.localizedMessage ?: "Password update failed. Please try again."
+                            }
+                            continuation.resume(PasswordUpdateResult.Error(message))
+                        }
+                    }
+            }
+
+            if (!currentPassword.isNullOrBlank() && !email.isNullOrBlank()) {
+                val credential = EmailAuthProvider.getCredential(email, currentPassword)
+                user.reauthenticate(credential)
+                    .addOnCompleteListener { reauthTask ->
+                        if (!reauthTask.isSuccessful) {
+                            if (continuation.isActive) {
+                                continuation.resume(PasswordUpdateResult.Error("Current password is incorrect."))
+                            }
+                        } else {
+                            executeUpdate()
+                        }
+                    }
+            } else {
+                executeUpdate()
+            }
         }
     }
 }

@@ -1,4 +1,3 @@
-
 package com.nlevel.studentplanner.core.di
 
 import android.content.Context
@@ -6,14 +5,17 @@ import androidx.room.Room
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nlevel.studentplanner.core.database.NLevelDatabase
-import com.nlevel.studentplanner.features.schedule.ScheduleRepository
-import com.nlevel.studentplanner.features.schedule.ScheduleViewModelFactory
-import com.nlevel.studentplanner.features.study_planner.data.StudyRepository
-import com.nlevel.studentplanner.features.study_planner.presentation.StudyViewModelFactory
-import com.nlevel.studentplanner.features.reminders.data.ReminderRepository
-import com.nlevel.studentplanner.features.reminders.presentation.ReminderViewModelFactory
+import com.nlevel.studentplanner.core.database.TaskDao
 import com.nlevel.studentplanner.features.auth.data.AuthRepository
 import com.nlevel.studentplanner.features.auth.presentation.AuthViewModelFactory
+import com.nlevel.studentplanner.features.reminders.data.ReminderRepository
+import com.nlevel.studentplanner.features.reminders.presentation.ReminderViewModelFactory
+import com.nlevel.studentplanner.features.reports.presentation.ReportsViewModelFactory
+import com.nlevel.studentplanner.features.schedule.ScheduleRepository
+import com.nlevel.studentplanner.features.schedule.ScheduleViewModelFactory
+import com.nlevel.studentplanner.features.settings.presentation.SettingsViewModelFactory
+import com.nlevel.studentplanner.features.study_planner.data.StudyRepository
+import com.nlevel.studentplanner.features.study_planner.presentation.StudyViewModelFactory
 import com.nlevel.studentplanner.features.tasks.data.TaskRemoteDataSource
 import com.nlevel.studentplanner.features.tasks.data.TaskRepository
 import com.nlevel.studentplanner.features.tasks.data.TaskSyncScheduler
@@ -25,8 +27,10 @@ interface AppContainer {
     val authRepository: AuthRepository
     val authViewModelFactory: AuthViewModelFactory
     val tasksViewModelFactory: TasksViewModelFactory
+    val settingsViewModelFactory: SettingsViewModelFactory
+    val reportsViewModelFactory: ReportsViewModelFactory
     val database: NLevelDatabase
-    val taskDao: com.nlevel.studentplanner.core.database.TaskDao
+    val taskDao: TaskDao
     val firestore: FirebaseFirestore
 
     val taskRemoteDataSource: TaskRemoteDataSource
@@ -61,14 +65,14 @@ class DefaultAppContainer(
             NLevelDatabase::class.java,
             "nlevel_database"
         )
-            .addMigrations(NLevelDatabase.MIGRATION_1_2)
-            .addMigrations(NLevelDatabase.MIGRATION_2_3)
-            .addMigrations(NLevelDatabase.MIGRATION_3_4)
-            .addMigrations(NLevelDatabase.MIGRATION_4_5)
+            .addMigrations(
+                NLevelDatabase.MIGRATION_1_2,
+                NLevelDatabase.MIGRATION_2_3,
+                NLevelDatabase.MIGRATION_3_4,
+                NLevelDatabase.MIGRATION_4_5
+            )
             .build()
     }
-
-
 
     override val taskDao by lazy {
         database.taskDao()
@@ -90,8 +94,17 @@ class DefaultAppContainer(
             firebaseAuth = firebaseAuth
         )
     }
+
     override val tasksViewModelFactory: TasksViewModelFactory by lazy {
         TasksViewModelFactory(taskRepository)
+    }
+
+    override val settingsViewModelFactory: SettingsViewModelFactory by lazy {
+        SettingsViewModelFactory(authRepository, applicationContext)
+    }
+
+    override val reportsViewModelFactory: ReportsViewModelFactory by lazy {
+        ReportsViewModelFactory(taskRepository)
     }
 
     override val scheduleRepository: ScheduleRepository by lazy {

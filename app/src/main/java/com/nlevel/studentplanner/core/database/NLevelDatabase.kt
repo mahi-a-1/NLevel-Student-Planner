@@ -1,4 +1,3 @@
-
 package com.nlevel.studentplanner.core.database
 
 import androidx.room.Database
@@ -147,7 +146,7 @@ abstract class NLevelDatabase : RoomDatabase() {
                 db.execSQL(
                     """
                     UPDATE tasks
-                    SET date = date(createdAt / 1000, 'unixepoch', 'localtime')
+                    SET date = date(createdAt / 1000, 'unixEpoch', 'localtime')
                     """.trimIndent()
                 )
             }

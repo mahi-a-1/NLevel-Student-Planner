@@ -1,27 +1,42 @@
 package com.nlevel.studentplanner.features.rate_us
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Star
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.nlevel.studentplanner.core.ui.components.FeaturePlaceholder
+import androidx.compose.ui.unit.dp
 
 /**
- * Rate Us screen for user rating and feedback.
+ * Dedicated Rate Us screen displaying a bottom-half rounded container for rating & feedback.
  */
 @Composable
 fun RateUsScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateBack: () -> Unit = {},
 ) {
-    FeaturePlaceholder(
-        title = "Rate Us",
-        subtitle = "Share your feedback and rate NLEVEL Student Planner",
-        icon = Icons.Outlined.Star,
-        highlights = listOf(
-            "Rate NLEVEL on the Google Play Store",
-            "Send direct feedback to the development team",
-            "Help us improve your study planning experience"
-        ),
+    Box(
         modifier = modifier
-    )
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+            shadowElevation = 8.dp
+        ) {
+            RateUsBottomSheetContent(
+                onDismiss = onNavigateBack,
+                onSubmitRating = { _, _ -> }
+            )
+        }
+    }
 }

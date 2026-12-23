@@ -287,7 +287,7 @@ private fun navigateToSecondary(
 @Preview(showBackground = true)
 @Composable
 private fun NLevelAppLightPreview() {
-    NLevelTheme(darkTheme = false) {
+    NLevelTheme() {
         NLevelApp()
     }
 }
@@ -298,7 +298,7 @@ private fun NLevelAppLightPreview() {
 )
 @Composable
 private fun NLevelAppDarkPreview() {
-    NLevelTheme(darkTheme = true) {
+    NLevelTheme() {
         NLevelApp()
     }
 }

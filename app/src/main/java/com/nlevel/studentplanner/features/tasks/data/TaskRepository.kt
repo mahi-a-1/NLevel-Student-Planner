@@ -1,4 +1,3 @@
-
 package com.nlevel.studentplanner.features.tasks.data
 
 import com.google.firebase.auth.FirebaseAuth
@@ -8,17 +7,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.util.UUID
 
-class TaskRepository(
-    private val taskDao: TaskDao,
-    private val remoteDataSource: TaskSyncDataSource,
-    private val taskSyncScheduler: TaskSyncScheduler,
-    private val firebaseAuth: FirebaseAuth
+open class TaskRepository(
+    private val taskDao: TaskDao? = null,
+    private val remoteDataSource: TaskRemoteDataSource? = null,
+    private val taskSyncScheduler: TaskSyncScheduler? = null,
+    private val firebaseAuth: FirebaseAuth? = null
 ) {
 
-    fun observeTasks(): Flow<List<TaskEntity>> {
-        val userId = firebaseAuth.currentUser?.uid
+    open fun observeTasks(): Flow<List<TaskEntity>> {
+        val userId = firebaseAuth?.currentUser?.uid
 
-        return if (userId == null) {
+        return if (userId == null || taskDao == null) {
             flowOf(emptyList())
         } else {
             taskDao.observeTasks(userId)
@@ -26,15 +25,15 @@ class TaskRepository(
     }
 
     fun requestPendingSync() {
-        firebaseAuth.currentUser?.uid?.let(taskSyncScheduler::enqueue)
+        val userId = firebaseAuth?.currentUser?.uid ?: return
+        taskSyncScheduler?.enqueue(userId)
     }
 
     suspend fun synchronizePendingTasks(userId: String): Boolean {
-        if (firebaseAuth.currentUser?.uid != userId) return false
-        synchronizePendingTasks(
-            tasks = taskDao.getPendingSyncTasks(userId),
-            remoteDataSource = remoteDataSource
-        ) { task ->
+        if (firebaseAuth?.currentUser?.uid != userId || taskDao == null || remoteDataSource == null) return false
+        val pendingTasks = taskDao.getPendingSyncTasks(userId)
+        for (task in pendingTasks) {
+            remoteDataSource.uploadTask(task)
             taskDao.markTaskAsSynced(task.id, userId, task.updatedAt)
         }
         return true
@@ -50,7 +49,8 @@ class TaskRepository(
         endTime: String
     ): Result<Unit> {
 
-        val userId = firebaseAuth.currentUser?.uid
+        val dao = taskDao ?: return Result.failure(IllegalStateException("No database available."))
+        val userId = firebaseAuth?.currentUser?.uid
             ?: return Result.failure(
                 IllegalStateException("You must be signed in to add a task.")
             )
@@ -72,8 +72,10 @@ class TaskRepository(
         )
 
         return try {
-            taskDao.insertTask(task)
-            taskSyncScheduler.enqueue(userId)
+            dao.insertTask(task)
+            remoteDataSource?.uploadTask(task)
+            dao.markTaskAsSynced(task.id, userId, task.updatedAt)
+            taskSyncScheduler?.enqueue(userId)
             Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)
@@ -91,13 +93,14 @@ class TaskRepository(
         endTime: String
     ): Result<Unit> {
 
-        val userId = firebaseAuth.currentUser?.uid
+        val dao = taskDao ?: return Result.failure(IllegalStateException("No database available."))
+        val userId = firebaseAuth?.currentUser?.uid
             ?: return Result.failure(
                 IllegalStateException("You must be signed in to edit a task.")
             )
 
         return try {
-            val existingTask = taskDao.getTask(taskId, userId)
+            val existingTask = dao.getTask(taskId, userId)
                 ?: return Result.failure(
                     NoSuchElementException("Task not found.")
                 )
@@ -116,14 +119,16 @@ class TaskRepository(
                 isSynced = false
             )
 
-            val updatedRows = taskDao.updateTask(updatedTask)
+            val updatedRows = dao.updateTask(updatedTask)
 
             if (updatedRows == 0) {
                 return Result.failure(
                     NoSuchElementException("Task could not be updated.")
                 )
             }
-            taskSyncScheduler.enqueue(userId)
+            remoteDataSource?.uploadTask(updatedTask)
+            dao.markTaskAsSynced(taskId, userId, updatedTask.updatedAt)
+            taskSyncScheduler?.enqueue(userId)
 
             Result.success(Unit)
 
@@ -135,25 +140,29 @@ class TaskRepository(
     // Delete an existing task.
     suspend fun deleteTask(taskId: String): Result<Unit> {
 
-        val userId = firebaseAuth.currentUser?.uid
+        val dao = taskDao ?: return Result.failure(IllegalStateException("No database available."))
+        val userId = firebaseAuth?.currentUser?.uid
             ?: return Result.failure(
                 IllegalStateException("You must be signed in to delete a task.")
             )
 
         return try {
-            if (taskDao.getTask(taskId, userId) == null) {
+            if (dao.getTask(taskId, userId) == null) {
                 return Result.failure(
                     NoSuchElementException("Task not found.")
                 )
             }
 
-            taskDao.markTaskAsDeleted(
+            val now = System.currentTimeMillis()
+            dao.markTaskAsDeleted(
                 taskId = taskId,
                 userId = userId,
-                updatedAt = System.currentTimeMillis()
+                updatedAt = now
             )
 
-            taskSyncScheduler.enqueue(userId)
+            remoteDataSource?.deleteTask(userId, taskId)
+            taskSyncScheduler?.enqueue(userId)
+
             Result.success(Unit)
 
         } catch (exception: Exception) {
@@ -161,31 +170,24 @@ class TaskRepository(
         }
     }
 
+    // Toggle task completion status.
     suspend fun setTaskCompletion(
         taskId: String,
         isCompleted: Boolean
     ): Result<Unit> {
-        val userId = firebaseAuth.currentUser?.uid
+        val dao = taskDao ?: return Result.failure(IllegalStateException("No database available."))
+        val userId = firebaseAuth?.currentUser?.uid
             ?: return Result.failure(
                 IllegalStateException("You must be signed in to update a task.")
             )
 
         return try {
-            val existingTask = taskDao.getTask(taskId, userId)
-                ?: return Result.failure(
-                    NoSuchElementException("Task not found.")
-                )
-
-            val updatedTask = existingTask.copy(
-                isCompleted = isCompleted,
-                updatedAt = System.currentTimeMillis(),
-                isSynced = false
-            )
-            val updatedRows = taskDao.setTaskCompletion(
+            val now = System.currentTimeMillis()
+            val updatedRows = dao.setTaskCompletion(
                 taskId = taskId,
                 userId = userId,
                 isCompleted = isCompleted,
-                updatedAt = updatedTask.updatedAt
+                updatedAt = now
             )
 
             if (updatedRows == 0) {
@@ -194,10 +196,21 @@ class TaskRepository(
                 )
             }
 
-            taskSyncScheduler.enqueue(userId)
+            val updatedTask = dao.getTask(taskId, userId)
+            if (updatedTask != null) {
+                remoteDataSource?.uploadTask(updatedTask)
+                dao.markTaskAsSynced(taskId, userId, updatedTask.updatedAt)
+            }
+            taskSyncScheduler?.enqueue(userId)
+
             Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)
         }
     }
+
+    suspend fun toggleTaskCompleted(
+        taskId: String,
+        isCompleted: Boolean
+    ): Result<Unit> = setTaskCompletion(taskId, isCompleted)
 }
