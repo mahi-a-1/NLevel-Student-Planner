@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,18 +85,18 @@ fun OnboardingScreen(
 
     val pages = listOf(
         OnboardingPage(
-            title = "DREAM BIG",
-            description = "Your future is bigger than your circumstances.",
+            title = stringResource(R.string.onboarding_title_dream_big),
+            description = stringResource(R.string.onboarding_desc_dream_big),
             imageRes = R.drawable.img_2
         ),
         OnboardingPage(
-            title = "PLAN YOUR JOURNEY",
-            description = "Turn your dreams into daily plans.",
+            title = stringResource(R.string.onboarding_title_plan_journey),
+            description = stringResource(R.string.onboarding_desc_plan_journey),
             imageRes = R.drawable.img_1
         ),
         OnboardingPage(
-            title = "BECOME MORE",
-            description = "Small steps today. A stronger you tomorrow.",
+            title = stringResource(R.string.onboarding_title_become_more),
+            description = stringResource(R.string.onboarding_desc_become_more),
             imageRes = R.drawable.img
         )
     )
@@ -117,7 +118,7 @@ fun OnboardingScreen(
         ) {
             TextButton(onClick = onFinished) {
                 Text(
-                    text = "Skip",
+                    text = stringResource(R.string.onboarding_skip),
                     color = WarmGold,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -207,9 +208,9 @@ fun OnboardingScreen(
         ) {
             Text(
                 text = if (currentPage == pages.lastIndex) {
-                    "Get Started"
+                    stringResource(R.string.onboarding_get_started)
                 } else {
-                    "Next"
+                    stringResource(R.string.onboarding_next)
                 },
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
