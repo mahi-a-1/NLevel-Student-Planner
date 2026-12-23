@@ -12,11 +12,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+import com.nlevel.studentplanner.features.auth.data.PasswordResetResult
+
 data class AuthUiState(
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
     val isPasswordLinked: Boolean = false,
-    val errorMessage: String? = null
+    val isResetEmailSent: Boolean = false,
+    val errorMessage: String? = null,
 )
 
 class AuthViewModel(
@@ -155,11 +158,46 @@ class AuthViewModel(
         }
     }
 
+    fun sendPasswordResetEmail(email: String) {
+        if (email.isBlank()) {
+            _uiState.value = AuthUiState(
+                errorMessage = "Email is required."
+            )
+            return
+        }
+
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+            _uiState.value = AuthUiState(
+                errorMessage = "Please enter a valid email address."
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = AuthUiState(isLoading = true)
+
+            when (val result = authRepository.sendPasswordResetEmail(email.trim())) {
+                is PasswordResetResult.Success -> {
+                    _uiState.value = AuthUiState(
+                        isResetEmailSent = true
+                    )
+                }
+
+                is PasswordResetResult.Error -> {
+                    _uiState.value = AuthUiState(
+                        errorMessage = result.message
+                    )
+                }
+            }
+        }
+    }
+
     fun clearMessage() {
         _uiState.value = _uiState.value.copy(
             errorMessage = null,
             isSuccess = false,
-            isPasswordLinked = false
+            isPasswordLinked = false,
+            isResetEmailSent = false
         )
     }
 }

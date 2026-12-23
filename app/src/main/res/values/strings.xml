@@ -42,4 +42,12 @@
     <string name="rate_us_thank_you_title">Thank You!</string>
     <string name="rate_us_thank_you_message">Your feedback helps us make NLEVEL Student Planner even better.</string>
     <string name="rate_us_btn_done">Done</string>
+
+    <!-- Forgot Password -->
+    <string name="forgot_password_title">Reset Password</string>
+    <string name="forgot_password_subtitle">Enter your registered email address and we\'ll send you a password reset link.</string>
+    <string name="forgot_password_btn_send">Send Reset Email</string>
+    <string name="forgot_password_success_msg">Password reset email sent! Check your inbox for instructions to reset your password.</string>
+    <string name="forgot_password_btn_back_to_login">Return to Sign In</string>
+    <string name="login_forgot_password_link">Forgot password?</string>
 </resources>
