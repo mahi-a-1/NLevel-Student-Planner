@@ -2,13 +2,20 @@ package com.nlevel.studentplanner.core.ui
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,10 +29,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -158,48 +168,79 @@ fun NLevelApp(
 
         bottomBar = {
             if (currentDestination?.showInBottomBar == true) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ) {
-                    NLevelDestination.bottomBarDestinations.forEach { destination ->
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    NavigationBar(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        NLevelDestination.bottomBarDestinations.forEach { destination ->
 
-                        val selected = currentNavDestination
-                            ?.hierarchy
-                            ?.any { it.route == destination.route } == true
+                            val selected = currentNavDestination
+                                ?.hierarchy
+                                ?.any { it.route == destination.route } == true
 
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navigateToTopLevel(navController, destination)
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) {
-                                        destination.selectedIcon
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navigateToTopLevel(navController, destination)
+                                },
+                                icon = {
+                                    if (destination == NLevelDestination.TASKS) {
+                                        Spacer(modifier = Modifier.size(24.dp))
                                     } else {
-                                        destination.unselectedIcon
-                                    },
-                                    contentDescription = stringResource(
-                                        destination.labelRes
+                                        Icon(
+                                            imageVector = if (selected) {
+                                                destination.selectedIcon
+                                            } else {
+                                                destination.unselectedIcon
+                                            },
+                                            contentDescription = stringResource(
+                                                destination.labelRes
+                                            )
+                                        )
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(destination.labelRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = if (
+                                        destination == NLevelDestination.TASKS
+                                    ) {
+                                        Color.Transparent
+                                    } else {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    },
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                            },
-                            label = {
-                                Text(
-                                    text = stringResource(destination.labelRes),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    }
+
+                    FloatingActionButton(
+                        onClick = {
+                            navigateToTopLevel(navController, NLevelDestination.TASKS)
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .offset(y = (-16).dp)
+                            .size(64.dp),
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        Icon(
+                            imageVector = NLevelDestination.TASKS.selectedIcon,
+                            contentDescription = stringResource(NLevelDestination.TASKS.labelRes)
                         )
                     }
                 }

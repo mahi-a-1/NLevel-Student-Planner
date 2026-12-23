@@ -1,6 +1,7 @@
 
 package com.nlevel.studentplanner.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -26,13 +27,14 @@ data class TaskEntity(
 
     val endTime: String = "",
 
+    @ColumnInfo(defaultValue = "0")
+    val isCompleted: Boolean = false,
+
     val createdAt: Long,
 
     val updatedAt: Long,
 
     val isSynced: Boolean = false,
 
-    val isDeleted: Boolean = false,
-
-    val isCompleted: Boolean = false
+    val isDeleted: Boolean = false
 )

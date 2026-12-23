@@ -1,9 +1,8 @@
 <resources>
     <string name="app_name">NLevel</string>
     <string name="nav_dashboard">Home</string>
-    <string name="nav_timetable">Timetable</string>
     <string name="nav_tasks">Tasks</string>
-    <string name="nav_calendar">Calendar</string>
+    <string name="nav_schedule">Schedule</string>
     <string name="nav_study">Study</string>
     <string name="nav_profile">Profile</string>
     <string name="nav_statistics">Statistics</string>

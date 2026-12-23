@@ -1,12 +1,11 @@
-
 package com.nlevel.studentplanner.core.database
 
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import kotlinx.coroutines.flow.Flow
 import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
@@ -57,10 +56,12 @@ interface TaskDao {
         SET isSynced = 1
         WHERE id = :taskId
         AND userId = :userId
+        AND updatedAt = :updatedAt
     """)
     suspend fun markTaskAsSynced(
         taskId: String,
-        userId: String
+        userId: String,
+        updatedAt: Long
     )
 
     // Mark a task for deletion without removing it locally.
@@ -86,11 +87,28 @@ interface TaskDao {
             updatedAt = :updatedAt
         WHERE id = :taskId
         AND userId = :userId
+        AND isDeleted = 0
     """)
     suspend fun updateTaskCompletion(
         taskId: String,
         userId: String,
         isCompleted: Boolean,
         updatedAt: Long
-    )
+    ): Int
+
+    @Query("""
+        UPDATE tasks
+        SET isCompleted = :isCompleted,
+            isSynced = 0,
+            updatedAt = :updatedAt
+        WHERE id = :taskId
+        AND userId = :userId
+        AND isDeleted = 0
+    """)
+    suspend fun setTaskCompletion(
+        taskId: String,
+        userId: String,
+        isCompleted: Boolean,
+        updatedAt: Long
+    ): Int
 }

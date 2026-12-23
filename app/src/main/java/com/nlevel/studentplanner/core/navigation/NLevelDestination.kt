@@ -10,20 +10,18 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.nlevel.studentplanner.R
 
 /**
- * Top-level and secondary navigation destinations across NLevel's 7 modules.
+ * Top-level and secondary navigation destinations across NLevel's modules.
  */
 enum class NLevelDestination(
     val route: String,
@@ -41,12 +39,12 @@ enum class NLevelDestination(
         unselectedIcon = Icons.Outlined.Home,
         showInBottomBar = true
     ),
-    TIMETABLE(
-        route = "timetable",
-        labelRes = R.string.nav_timetable,
-        titleRes = R.string.nav_timetable,
-        selectedIcon = Icons.Rounded.Schedule,
-        unselectedIcon = Icons.Outlined.Schedule,
+    CALENDAR(
+        route = "calendar",
+        labelRes = R.string.nav_schedule,
+        titleRes = R.string.nav_schedule,
+        selectedIcon = Icons.Rounded.CalendarMonth,
+        unselectedIcon = Icons.Outlined.CalendarMonth,
         showInBottomBar = true
     ),
     TASKS(
@@ -55,14 +53,6 @@ enum class NLevelDestination(
         titleRes = R.string.nav_tasks,
         selectedIcon = Icons.Rounded.TaskAlt,
         unselectedIcon = Icons.Outlined.TaskAlt,
-        showInBottomBar = true
-    ),
-    CALENDAR(
-        route = "calendar",
-        labelRes = R.string.nav_calendar,
-        titleRes = R.string.nav_calendar,
-        selectedIcon = Icons.Rounded.CalendarMonth,
-        unselectedIcon = Icons.Outlined.CalendarMonth,
         showInBottomBar = true
     ),
     STUDY(

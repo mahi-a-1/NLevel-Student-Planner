@@ -24,7 +24,7 @@ class GoogleAuthClient(
 
     private val firebaseAuth =
         FirebaseAuth.getInstance()
-
+ 
     suspend fun signIn(): FirebaseUser {
         val googleIdOption = GetGoogleIdOption.Builder()
             .setServerClientId(

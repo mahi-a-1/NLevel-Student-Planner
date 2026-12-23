@@ -2,12 +2,14 @@ package com.nlevel.studentplanner.features.tasks
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,10 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
@@ -30,9 +36,10 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -48,14 +55,17 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlevel.studentplanner.core.database.TaskEntity
+import com.nlevel.studentplanner.features.schedule.formatScheduleTime
 import com.nlevel.studentplanner.features.tasks.presentation.TasksViewModel
 import java.time.DayOfWeek
 import java.time.Instant
@@ -63,13 +73,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.fillMaxHeight
-//import androidx.compose.foundation.layout.weight
-import androidx.compose.material.icons.rounded.DateRange
 
 private val taskCategories = listOf(
     "Skill",
@@ -88,6 +93,18 @@ fun TasksScreen(
 
     var selectedDate by remember {
         mutableStateOf(LocalDate.now())
+    }
+
+    var weekOffset by remember {
+        mutableIntStateOf(0)
+    }
+
+    var selectedStatus by remember {
+        mutableStateOf(TaskStatusFilter.ALL)
+    }
+
+    var selectedCategory by remember {
+        mutableStateOf("All")
     }
 
     var showCreateSheet by remember {
@@ -110,19 +127,34 @@ fun TasksScreen(
         SnackbarHostState()
     }
 
-    val weekStart = LocalDate.now().with(DayOfWeek.MONDAY)
+    val currentWeekStart = LocalDate.now().with(DayOfWeek.MONDAY)
+    val weekStart = currentWeekStart.plusWeeks(weekOffset.toLong())
 
     val weekDates = (0..6).map {
         weekStart.plusDays(it.toLong())
     }
 
-    val selectedTasks = tasks
-        .filter { it.date == selectedDate.toString() }
-        .sortedBy { it.startTime }
+    val visibleTasks = filterTasks(
+        tasks = tasks,
+        selectedDate = selectedDate,
+        status = selectedStatus,
+        category = selectedCategory,
+        today = LocalDate.now()
+    )
 
     Scaffold(
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    editingTask = null
+                    showCreateSheet = true
+                },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                text = { Text("Add task") }
+            )
+        }
     ) { paddingValues ->
 
         Column(
@@ -134,53 +166,59 @@ fun TasksScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "My Tasks",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+            Column {
+                Text(
+                    text = "My Tasks",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
-                    Text(
-                        text = "Plan your day, achieve more.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                FilledIconButton(
-                    onClick = {
-                        editingTask = null
-                        showCreateSheet = true
-                    },
-                    shape = CircleShape
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Add task"
-                    )
-                }
+                Text(
+                    text = "Plan your day, achieve more.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            Text(
-                text = selectedDate.format(
-                    DateTimeFormatter.ofPattern(
-                        "MMMM yyyy",
-                        Locale.getDefault()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(
+                    onClick = {
+                        weekOffset -= 1
+                        selectedDate = selectedDate.minusWeeks(1)
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = "Previous week"
                     )
-                ),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+                }
+                Text(
+                    text = selectedDate.format(
+                        DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+                    ),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                IconButton(
+                    onClick = {
+                        weekOffset += 1
+                        selectedDate = selectedDate.plusWeeks(1)
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = "Next week"
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -197,6 +235,40 @@ fun TasksScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text("Status", style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TaskStatusFilter.entries.forEach { status ->
+                    FilterChip(
+                        selected = selectedStatus == status,
+                        onClick = { selectedStatus = status },
+                        label = { Text(status.label) }
+                    )
+                }
+            }
+
+            Text("Category", style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                (listOf("All") + taskCategories).forEach { category ->
+                    FilterChip(
+                        selected = selectedCategory == category,
+                        onClick = { selectedCategory = category },
+                        label = { Text(category) }
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(28.dp))
 
             Row(
@@ -205,17 +277,18 @@ fun TasksScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = selectedDate.format(
-                        DateTimeFormatter.ofPattern(
-                            "EEEE, MMM d",
-                            Locale.getDefault()
+                    text = if (selectedStatus == TaskStatusFilter.OVERDUE) {
+                        "Overdue tasks"
+                    } else {
+                        selectedDate.format(
+                            DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())
                         )
-                    ),
+                    },
                     style = MaterialTheme.typography.titleMedium
                 )
 
                 Text(
-                    text = "${selectedTasks.size} tasks",
+                    text = "${visibleTasks.size} tasks",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -223,7 +296,7 @@ fun TasksScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (selectedTasks.isEmpty()) {
+            if (visibleTasks.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -234,7 +307,14 @@ fun TasksScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "No tasks planned",
+                            text = when {
+                                selectedStatus == TaskStatusFilter.OVERDUE ->
+                                    "No overdue tasks"
+                                selectedStatus != TaskStatusFilter.ALL ||
+                                    selectedCategory != "All" ->
+                                    "No tasks match these filters"
+                                else -> "No tasks planned"
+                            },
                             style = MaterialTheme.typography.titleMedium
                         )
 
@@ -251,17 +331,21 @@ fun TasksScreen(
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 20.dp)
+                    contentPadding = PaddingValues(bottom = 96.dp)
                 ) {
                     items(
-                        items = selectedTasks,
+                        items = visibleTasks,
                         key = { task -> task.id }
                     ) { task ->
 
                         TaskCard(
                             task = task,
-                            onToggleComplete = { isCompleted ->
-                                viewModel.toggleTaskCompleted(task.id, isCompleted)
+                            onToggleCompletion = { isCompleted ->
+                                viewModel.setTaskCompletion(task.id, isCompleted) { result ->
+                                    result.onFailure {
+                                        message = it.message ?: "Could not sync task completion."
+                                    }
+                                }
                             },
                             onEdit = {
                                 editingTask = task
@@ -301,6 +385,10 @@ fun TasksScreen(
 
                         result.onSuccess {
                             selectedDate = LocalDate.parse(date)
+                            weekOffset = ChronoUnit.WEEKS.between(
+                                currentWeekStart,
+                                selectedDate.with(DayOfWeek.MONDAY)
+                            ).toInt()
                             message = "Task created successfully!"
                             showCreateSheet = false
                         }
@@ -322,6 +410,10 @@ fun TasksScreen(
 
                         result.onSuccess {
                             selectedDate = LocalDate.parse(date)
+                            weekOffset = ChronoUnit.WEEKS.between(
+                                currentWeekStart,
+                                selectedDate.with(DayOfWeek.MONDAY)
+                            ).toInt()
                             message = "Task updated successfully!"
                             showCreateSheet = false
                             editingTask = null
@@ -446,7 +538,7 @@ private fun DateSelectorItem(
 @Composable
 private fun TaskCard(
     task: TaskEntity,
-    onToggleComplete: (Boolean) -> Unit,
+    onToggleCompletion: (Boolean) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -463,21 +555,33 @@ private fun TaskCard(
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
                     checked = task.isCompleted,
-                    onCheckedChange = onToggleComplete
+                    onCheckedChange = { onToggleCompletion(it) }
+                )
+                Text(
+                    text = task.title,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textDecoration = if (task.isCompleted) {
+                        TextDecoration.LineThrough
+                    } else {
+                        TextDecoration.None
+                    }
+                )
+            }
+
+            if (!task.isCompleted && task.date < LocalDate.now().toString()) {
+                Text(
+                    text = "Overdue · due ${
+                        LocalDate.parse(task.date).format(
+                            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
+                        )
+                    }",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -884,9 +988,7 @@ private fun CreateTaskSheet(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        startTime = String.format(
-                            Locale.getDefault(),
-                            "%02d:%02d",
+                        startTime = formatScheduleTime(
                             timePickerState.hour,
                             timePickerState.minute
                         )
@@ -930,9 +1032,7 @@ private fun CreateTaskSheet(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        endTime = String.format(
-                            Locale.getDefault(),
-                            "%02d:%02d",
+                        endTime = formatScheduleTime(
                             timePickerState.hour,
                             timePickerState.minute
                         )

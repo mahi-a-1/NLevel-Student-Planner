@@ -1,4 +1,3 @@
-
 package com.nlevel.studentplanner.features.tasks.presentation
 
 import androidx.lifecycle.ViewModel
@@ -84,6 +83,17 @@ class TasksViewModel(
         }
     }
 
+    fun setTaskCompletion(
+        taskId: String,
+        isCompleted: Boolean,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = repository.setTaskCompletion(taskId, isCompleted)
+            onResult(result)
+        }
+    }
+
     // Toggle completion status of a task.
     fun toggleTaskCompleted(
         taskId: String,
@@ -91,7 +101,7 @@ class TasksViewModel(
         onResult: ((Result<Unit>) -> Unit)? = null
     ) {
         viewModelScope.launch {
-            val result = repository.toggleTaskCompleted(taskId, isCompleted)
+            val result = repository.setTaskCompletion(taskId, isCompleted)
             onResult?.invoke(result)
         }
     }
