@@ -45,10 +45,14 @@ import com.nlevel.studentplanner.NLevelApplication
 import com.nlevel.studentplanner.core.auth.GoogleAuthClient
 import kotlinx.coroutines.launch
 
+import androidx.compose.ui.res.stringResource
+import com.nlevel.studentplanner.R
+
 @Composable
 fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onLoginSuccess: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit = {},
     onGoogleSignInSuccess: () -> Unit = onLoginSuccess
 ) {
     val context = LocalContext.current
@@ -144,7 +148,18 @@ fun LoginScreen(
             )
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        TextButton(
+            onClick = onNavigateToForgotPassword,
+            modifier = Modifier.align(Alignment.End)
+        ) {
+            Text(
+                text = stringResource(R.string.login_forgot_password_link),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         uiState.errorMessage?.let { message ->
             Text(
