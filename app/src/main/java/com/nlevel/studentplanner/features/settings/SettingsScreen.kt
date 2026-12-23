@@ -35,12 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 
 private val settingsAvatarOptions = listOf(
     "👩‍🎓", "👨‍🎓", "🧑‍💻", "👩‍💻",
     "👨‍💻", "🦊", "🐼", "🐱",
     "🦋", "🌻", "🚀", "⭐",
-    "🎯", "🐨", "🦉", "🌈"
+    "🎯", "🐨", "🦉", "🌈",
 )
 
 @Composable
@@ -77,124 +78,22 @@ fun SettingsScreen(
             style = MaterialTheme.typography.headlineLarge
         )
 
-        // Avatar selection
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Your Avatar",
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                Text(
-                    text = "Choose an emoji that represents you.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Box(
-                    modifier = Modifier
-                        .size(76.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = selectedAvatar,
-                        fontSize = 42.sp
-                    )
-                }
-
-                settingsAvatarOptions.chunked(4).forEach { avatarRow ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        avatarRow.forEach { avatar ->
-                            val isSelected = selectedAvatar == avatar
-
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isSelected) {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.surface
-                                        }
-                                    )
-                                    .border(
-                                        width = if (isSelected) 2.dp else 1.dp,
-                                        color = if (isSelected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        },
-                                        shape = CircleShape
-                                    )
-                                    .clickable {
-                                        selectedAvatar = avatar
-
-                                        if (userId != null) {
-                                            context.getSharedPreferences(
-                                                "nlevel_profiles",
-                                                Context.MODE_PRIVATE
-                                            ).edit {
-                                                putString("avatar_$userId", avatar)
-                                            }
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = avatar,
-                                    fontSize = 27.sp
-                                )
-                            }
-                        }
+        AvatarSection(
+            selectedAvatar = selectedAvatar,
+            onAvatarSelected = { avatar ->
+                selectedAvatar = avatar
+                if (userId != null) {
+                    context.getSharedPreferences(
+                        "nlevel_profiles",
+                        Context.MODE_PRIVATE
+                    ).edit {
+                        putString("avatar_$userId", avatar)
                     }
                 }
-
-                Text(
-                    text = "Selected: $selectedAvatar",
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
-                )
             }
-        }
+        )
 
-        // Account information
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Account Information",
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                Text(
-                    text = "Email: ${currentUser?.email ?: "Not available"}",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Text(
-                    text = "Account ID: ${currentUser?.uid ?: "Not available"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        AccountInfoSection(currentUser = currentUser)
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -208,6 +107,123 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Log out")
+        }
+    }
+}
+
+@Composable
+private fun AvatarSection(
+    selectedAvatar: String,
+    onAvatarSelected: (String) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Your Avatar",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                text = "Choose an emoji that represents you.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(76.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = selectedAvatar,
+                    fontSize = 42.sp
+                )
+            }
+
+            for (avatarRow in settingsAvatarOptions.chunked(4)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    for (avatar in avatarRow) {
+                        val isSelected = selectedAvatar == avatar
+
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    }
+                                )
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                    shape = CircleShape
+                                )
+                                .clickable {
+                                    onAvatarSelected(avatar)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = avatar,
+                                fontSize = 27.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = "Selected: $selectedAvatar",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountInfoSection(
+    currentUser: FirebaseUser?
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Account Information",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                text = "Email: ${currentUser?.email ?: "Not available"}",
+                style = MaterialTheme.typography.bodyLarge
+            )
+
+            Text(
+                text = "Account ID: ${currentUser?.uid ?: "Not available"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
