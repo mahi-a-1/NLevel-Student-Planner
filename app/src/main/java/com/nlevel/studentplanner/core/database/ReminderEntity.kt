@@ -21,6 +21,8 @@ data class ReminderEntity(
     val triggerAtMillis: Long,
     @ColumnInfo(defaultValue = "1")
     val isEnabled: Boolean = true,
+    @ColumnInfo(defaultValue = "0")
+    val isRead: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long
 )
