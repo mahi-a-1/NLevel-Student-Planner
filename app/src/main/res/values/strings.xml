@@ -2,7 +2,8 @@
     <string name="app_name">NLevel</string>
     <string name="nav_dashboard">Home</string>
     <string name="nav_tasks">Tasks</string>
-    <string name="nav_schedule">Schedule</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_timetable">Timetable</string>
     <string name="nav_study">Study</string>
     <string name="nav_profile">Profile</string>
     <string name="nav_statistics">Statistics</string>
@@ -10,6 +11,9 @@
     <string name="nav_reports">My Reports</string>
     <string name="nav_rate_us">Rate Us</string>
     <string name="title_dashboard">Dashboard</string>
+    <string name="title_tasks">Tasks</string>
+    <string name="title_calendar">Calendar</string>
+    <string name="title_timetable">Timetable</string>
     <string name="title_study_planner">Study Planner</string>
     <string name="title_profile">Profile</string>
     <string name="title_reports">My Reports</string>

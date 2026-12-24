@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -78,7 +78,8 @@ fun NLevelApp(
     val isSecondaryScreen = currentNavDestination?.route in listOf(
         AuthRoutes.SETTINGS,
         AuthRoutes.REPORTS,
-        AuthRoutes.RATE_US
+        AuthRoutes.RATE_US,
+        NLevelDestination.PROFILE.route
     )
 
     val currentDestination =
@@ -99,6 +100,7 @@ fun NLevelApp(
                                 AuthRoutes.SETTINGS -> "Settings"
                                 AuthRoutes.REPORTS -> stringResource(R.string.title_reports)
                                 AuthRoutes.RATE_US -> stringResource(R.string.title_rate_us)
+                                NLevelDestination.PROFILE.route -> stringResource(R.string.title_profile)
                                 else -> if (currentDestination != null) stringResource(currentDestination.titleRes) else ""
                             },
                             style = MaterialTheme.typography.titleLarge,
@@ -121,25 +123,25 @@ fun NLevelApp(
                                     contentDescription = stringResource(R.string.cd_navigate_back)
                                 )
                             }
+                        } else {
+                            IconButton(
+                                onClick = {
+                                    navigateToSecondary(
+                                        navController,
+                                        NLevelDestination.PROFILE
+                                    )
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Menu,
+                                    contentDescription = "Open profile menu"
+                                )
+                            }
                         }
                     },
 
                     actions = {
                         if (currentDestination?.showInBottomBar == true) {
-                            IconButton(
-                                onClick = {
-                                    navigateToSecondary(
-                                        navController,
-                                        NLevelDestination.STATISTICS
-                                    )
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.BarChart,
-                                    contentDescription = stringResource(R.string.cd_open_statistics)
-                                )
-                            }
-
                             IconButton(
                                 onClick = {
                                     navigateToSecondary(
@@ -286,7 +288,7 @@ private fun navigateToSecondary(
 
 @Preview(showBackground = true)
 @Composable
-private fun NLevelAppLightPreview() {
+private fun NLevelAppLightProfilePreview() {
     NLevelTheme() {
         NLevelApp()
     }

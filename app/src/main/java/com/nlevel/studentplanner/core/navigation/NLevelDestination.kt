@@ -1,21 +1,20 @@
-
 package com.nlevel.studentplanner.core.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.nlevel.studentplanner.R
@@ -41,8 +40,8 @@ enum class NLevelDestination(
     ),
     CALENDAR(
         route = "calendar",
-        labelRes = R.string.nav_schedule,
-        titleRes = R.string.nav_schedule,
+        labelRes = R.string.nav_calendar,
+        titleRes = R.string.title_calendar,
         selectedIcon = Icons.Rounded.CalendarMonth,
         unselectedIcon = Icons.Outlined.CalendarMonth,
         showInBottomBar = true
@@ -50,9 +49,17 @@ enum class NLevelDestination(
     TASKS(
         route = "tasks",
         labelRes = R.string.nav_tasks,
-        titleRes = R.string.nav_tasks,
+        titleRes = R.string.title_tasks,
         selectedIcon = Icons.Rounded.TaskAlt,
         unselectedIcon = Icons.Outlined.TaskAlt,
+        showInBottomBar = true
+    ),
+    TIMETABLE(
+        route = "timetable",
+        labelRes = R.string.nav_timetable,
+        titleRes = R.string.title_timetable,
+        selectedIcon = Icons.Rounded.Schedule,
+        unselectedIcon = Icons.Outlined.Schedule,
         showInBottomBar = true
     ),
     STUDY(
@@ -69,14 +76,6 @@ enum class NLevelDestination(
         titleRes = R.string.title_profile,
         selectedIcon = Icons.Rounded.Person,
         unselectedIcon = Icons.Outlined.Person,
-        showInBottomBar = true
-    ),
-    STATISTICS(
-        route = "statistics",
-        labelRes = R.string.nav_statistics,
-        titleRes = R.string.nav_statistics,
-        selectedIcon = Icons.Rounded.BarChart,
-        unselectedIcon = Icons.Outlined.BarChart,
         showInBottomBar = false
     ),
     REMINDERS(

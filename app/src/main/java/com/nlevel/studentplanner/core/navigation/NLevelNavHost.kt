@@ -30,9 +30,9 @@ import com.nlevel.studentplanner.features.reports.ReportsScreen
 import com.nlevel.studentplanner.features.reports.presentation.ReportsViewModel
 import com.nlevel.studentplanner.features.settings.SettingsScreen
 import com.nlevel.studentplanner.features.settings.presentation.SettingsViewModel
-import com.nlevel.studentplanner.features.statistics.StatisticsScreen
 import com.nlevel.studentplanner.features.study_planner.StudyPlannerScreen
 import com.nlevel.studentplanner.features.tasks.TasksScreen
+import com.nlevel.studentplanner.features.timetable.TimetableScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nlevel.studentplanner.NLevelApplication
 import com.nlevel.studentplanner.features.tasks.presentation.TasksViewModel
@@ -201,13 +201,7 @@ fun NLevelNavHost(
 
             DashboardScreen(
                 tasks = tasks,
-                courses = courses,
-                onOpenStatistics = {
-                    navController.navigate(NLevelDestination.STATISTICS.route)
-                },
-                onOpenReminders = {
-                    navController.navigate(NLevelDestination.REMINDERS.route)
-                }
+                courses = courses
             )
         }
 
@@ -234,6 +228,16 @@ fun NLevelNavHost(
             CalendarScreen(
                 scheduleViewModel = scheduleViewModel,
                 tasksViewModel = tasksViewModel
+            )
+        }
+
+        composable(NLevelDestination.TIMETABLE.route) {
+            val appContainer = (context.applicationContext as NLevelApplication).container
+            val scheduleViewModel: ScheduleViewModel = viewModel(
+                factory = appContainer.scheduleViewModelFactory
+            )
+            TimetableScreen(
+                viewModel = scheduleViewModel
             )
         }
 
@@ -265,32 +269,6 @@ fun NLevelNavHost(
                         launchSingleTop = true
                     }
                 }
-            )
-        }
-
-        composable(NLevelDestination.STATISTICS.route) {
-            val appContainer = (context.applicationContext as NLevelApplication).container
-            LaunchedEffect(appContainer.taskRepository) {
-                appContainer.taskRepository.requestPendingSync()
-            }
-            val tasksFlow = remember(appContainer.taskRepository) {
-                appContainer.taskRepository.observeTasks()
-            }
-            val tasks by tasksFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-            val scheduleViewModel: ScheduleViewModel = viewModel(
-                factory = appContainer.scheduleViewModelFactory
-            )
-            val courses by scheduleViewModel.courses.collectAsStateWithLifecycle()
-            val events by scheduleViewModel.events.collectAsStateWithLifecycle()
-            val studyViewModel: StudyViewModel = viewModel(
-                factory = appContainer.studyViewModelFactory
-            )
-            val sessions by studyViewModel.sessions.collectAsStateWithLifecycle()
-            StatisticsScreen(
-                tasks = tasks,
-                courses = courses,
-                events = events,
-                sessions = sessions
             )
         }
 
