@@ -11,7 +11,8 @@ open class TaskRepository(
     private val taskDao: TaskDao? = null,
     private val remoteDataSource: TaskRemoteDataSource? = null,
     private val taskSyncScheduler: TaskSyncScheduler? = null,
-    private val firebaseAuth: FirebaseAuth? = null
+    private val firebaseAuth: FirebaseAuth? = null,
+    private val reminderRepositoryProvider: (() -> com.nlevel.studentplanner.features.reminders.data.ReminderRepository)? = null
 ) {
 
     open fun observeTasks(): Flow<List<TaskEntity>> {
@@ -76,6 +77,7 @@ open class TaskRepository(
             remoteDataSource?.uploadTask(task)
             dao.markTaskAsSynced(task.id, userId, task.updatedAt)
             taskSyncScheduler?.enqueue(userId)
+            syncReminders()
             Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)
@@ -202,6 +204,7 @@ open class TaskRepository(
                 dao.markTaskAsSynced(taskId, userId, updatedTask.updatedAt)
             }
             taskSyncScheduler?.enqueue(userId)
+            syncReminders()
 
             Result.success(Unit)
         } catch (exception: Exception) {
@@ -213,4 +216,10 @@ open class TaskRepository(
         taskId: String,
         isCompleted: Boolean
     ): Result<Unit> = setTaskCompletion(taskId, isCompleted)
+
+    private suspend fun syncReminders() {
+        try {
+            reminderRepositoryProvider?.invoke()?.syncAutomaticReminders()
+        } catch (_: Exception) {}
+    }
 }
