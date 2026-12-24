@@ -13,8 +13,14 @@ import java.util.UUID
 
 class StudyRepository(
     private val studySessionDao: StudySessionDao,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    private val reminderRepositoryProvider: (() -> com.nlevel.studentplanner.features.reminders.data.ReminderRepository)? = null
 ) {
+    private suspend fun syncReminders() {
+        try {
+            reminderRepositoryProvider?.invoke()?.syncAutomaticReminders()
+        } catch (_: Exception) {}
+    }
     fun observeSessions(): Flow<List<StudySessionEntity>> {
         val userId = firebaseAuth.currentUser?.uid ?: return flowOf(emptyList())
         return studySessionDao.observeSessions(userId)
@@ -89,6 +95,7 @@ class StudyRepository(
                     NoSuchElementException("Study session could not be updated.")
                 )
             }
+            syncReminders()
             Result.success(Unit)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -118,6 +125,7 @@ class StudyRepository(
                     NoSuchElementException("Study session could not be updated.")
                 )
             } else {
+                syncReminders()
                 Result.success(Unit)
             }
         } catch (cancelled: CancellationException) {
@@ -136,6 +144,7 @@ class StudyRepository(
             if (studySessionDao.deleteSession(sessionId, userId) == 0) {
                 Result.failure(NoSuchElementException("Study session not found."))
             } else {
+                syncReminders()
                 Result.success(Unit)
             }
         } catch (cancelled: CancellationException) {
