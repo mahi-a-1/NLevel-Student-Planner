@@ -13,8 +13,14 @@ import java.util.UUID
 
 class ScheduleRepository(
     private val scheduleDao: AcademicScheduleDao,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    private val reminderRepositoryProvider: (() -> com.nlevel.studentplanner.features.reminders.data.ReminderRepository)? = null
 ) {
+    private suspend fun syncReminders() {
+        try {
+            reminderRepositoryProvider?.invoke()?.syncAutomaticReminders()
+        } catch (_: Exception) {}
+    }
     fun observeCourses(): Flow<List<CourseEntity>> {
         val userId = firebaseAuth.currentUser?.uid ?: return flowOf(emptyList())
         return scheduleDao.observeCourses(userId)
@@ -93,6 +99,7 @@ class ScheduleRepository(
                     NoSuchElementException("Course could not be updated.")
                 )
             }
+            syncReminders()
             Result.success(Unit)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -111,6 +118,7 @@ class ScheduleRepository(
             if (scheduleDao.deleteCourse(courseId, userId) == 0) {
                 Result.failure(NoSuchElementException("Course not found."))
             } else {
+                syncReminders()
                 Result.success(Unit)
             }
         } catch (cancelled: CancellationException) {
@@ -178,6 +186,7 @@ class ScheduleRepository(
                     NoSuchElementException("Event could not be updated.")
                 )
             }
+            syncReminders()
             Result.success(Unit)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -196,6 +205,7 @@ class ScheduleRepository(
             if (scheduleDao.deleteEvent(eventId, userId) == 0) {
                 Result.failure(NoSuchElementException("Event not found."))
             } else {
+                syncReminders()
                 Result.success(Unit)
             }
         } catch (cancelled: CancellationException) {
