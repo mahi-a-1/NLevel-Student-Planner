@@ -69,7 +69,8 @@ class DefaultAppContainer(
                 NLevelDatabase.MIGRATION_1_2,
                 NLevelDatabase.MIGRATION_2_3,
                 NLevelDatabase.MIGRATION_3_4,
-                NLevelDatabase.MIGRATION_4_5
+                NLevelDatabase.MIGRATION_4_5,
+                NLevelDatabase.MIGRATION_5_6
             )
             .build()
     }
@@ -91,7 +92,8 @@ class DefaultAppContainer(
             taskDao = taskDao,
             remoteDataSource = taskRemoteDataSource,
             taskSyncScheduler = TaskSyncScheduler(applicationContext),
-            firebaseAuth = firebaseAuth
+            firebaseAuth = firebaseAuth,
+            reminderRepositoryProvider = { reminderRepository }
         )
     }
 
@@ -110,7 +112,8 @@ class DefaultAppContainer(
     override val scheduleRepository: ScheduleRepository by lazy {
         ScheduleRepository(
             scheduleDao = database.academicScheduleDao(),
-            firebaseAuth = firebaseAuth
+            firebaseAuth = firebaseAuth,
+            reminderRepositoryProvider = { reminderRepository }
         )
     }
 
@@ -121,7 +124,8 @@ class DefaultAppContainer(
     override val studyRepository: StudyRepository by lazy {
         StudyRepository(
             studySessionDao = database.studySessionDao(),
-            firebaseAuth = firebaseAuth
+            firebaseAuth = firebaseAuth,
+            reminderRepositoryProvider = { reminderRepository }
         )
     }
 
@@ -133,6 +137,9 @@ class DefaultAppContainer(
         ReminderRepository(
             context = applicationContext,
             reminderDao = database.reminderDao(),
+            taskDao = database.taskDao(),
+            scheduleDao = database.academicScheduleDao(),
+            studySessionDao = database.studySessionDao(),
             firebaseAuth = firebaseAuth
         )
     }

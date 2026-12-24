@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Event
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -63,12 +63,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlevel.studentplanner.core.database.AcademicEventEntity
-import com.nlevel.studentplanner.core.database.CourseEntity
 import com.nlevel.studentplanner.core.database.TaskEntity
 import com.nlevel.studentplanner.features.schedule.ScheduleViewModel
 import com.nlevel.studentplanner.features.schedule.formatScheduleTime
-import com.nlevel.studentplanner.features.timetable.CourseCard
-import com.nlevel.studentplanner.features.timetable.CourseFormSheet
 import com.nlevel.studentplanner.features.tasks.presentation.TasksViewModel
 import java.time.DayOfWeek
 import java.time.Instant
@@ -82,8 +79,7 @@ import java.util.Locale
 private enum class CalendarViewMode(val label: String) {
     MONTH("Month"),
     WEEK("Week"),
-    DAY("Day"),
-    CLASSES("Classes")
+    DAY("Day")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,19 +89,13 @@ fun CalendarScreen(
     tasksViewModel: TasksViewModel,
     modifier: Modifier = Modifier
 ) {
-    val courses by scheduleViewModel.courses.collectAsStateWithLifecycle()
     val events by scheduleViewModel.events.collectAsStateWithLifecycle()
     val tasks by tasksViewModel.tasks.collectAsStateWithLifecycle()
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var viewMode by remember { mutableStateOf(CalendarViewMode.MONTH) }
-    var selectedWeekday by remember { mutableStateOf(LocalDate.now().dayOfWeek.value) }
-    var showClassWeek by remember { mutableStateOf(false) }
     var showEventSheet by remember { mutableStateOf(false) }
     var editingEvent by remember { mutableStateOf<AcademicEventEntity?>(null) }
     var eventToDelete by remember { mutableStateOf<AcademicEventEntity?>(null) }
-    var showCourseSheet by remember { mutableStateOf(false) }
-    var editingCourse by remember { mutableStateOf<CourseEntity?>(null) }
-    var courseToDelete by remember { mutableStateOf<CourseEntity?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val dateFormatter = remember {
@@ -124,28 +114,16 @@ fun CalendarScreen(
 
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
-                    if (viewMode == CalendarViewMode.CLASSES) {
-                        editingCourse = null
-                        showCourseSheet = true
-                    } else {
-                        editingEvent = null
-                        showEventSheet = true
-                    }
+                    editingEvent = null
+                    showEventSheet = true
                 },
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = {
-                    Text(
-                        if (viewMode == CalendarViewMode.CLASSES) {
-                            "Add class"
-                        } else {
-                            "Add event"
-                        }
-                    )
-                }
+                text = { Text("Add event") }
             )
         }
     ) { padding ->
@@ -154,19 +132,10 @@ fun CalendarScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .padding(bottom = 80.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Schedule", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Tasks, classes and academic events in one place.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -182,54 +151,49 @@ fun CalendarScreen(
                 }
             }
 
-            if (viewMode != CalendarViewMode.CLASSES) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(
+                    onClick = {
+                        selectedDate = when (viewMode) {
+                            CalendarViewMode.MONTH -> selectedDate.minusMonths(1)
+                            CalendarViewMode.WEEK -> selectedDate.minusWeeks(1)
+                            CalendarViewMode.DAY -> selectedDate.minusDays(1)
+                        }
+                    }
                 ) {
-                    IconButton(
-                        onClick = {
-                            selectedDate = when (viewMode) {
-                                CalendarViewMode.MONTH -> selectedDate.minusMonths(1)
-                                CalendarViewMode.WEEK -> selectedDate.minusWeeks(1)
-                                CalendarViewMode.DAY -> selectedDate.minusDays(1)
-                                CalendarViewMode.CLASSES -> selectedDate
-                            }
+                    Text("‹", style = MaterialTheme.typography.headlineMedium)
+                }
+                Text(
+                    text = when (viewMode) {
+                        CalendarViewMode.MONTH -> selectedDate.format(dateFormatter)
+                        CalendarViewMode.WEEK -> {
+                            val start = weekDates.first()
+                            val end = weekDates.last()
+                            "${start.format(DateTimeFormatter.ofPattern("MMM d"))} – ${
+                                end.format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
+                            }"
                         }
-                    ) {
-                        Text("‹", style = MaterialTheme.typography.headlineMedium)
-                    }
-                    Text(
-                        text = when (viewMode) {
-                            CalendarViewMode.MONTH -> selectedDate.format(dateFormatter)
-                            CalendarViewMode.WEEK -> {
-                                val start = weekDates.first()
-                                val end = weekDates.last()
-                                "${start.format(DateTimeFormatter.ofPattern("MMM d"))} – ${
-                                    end.format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
-                                }"
-                            }
-                            CalendarViewMode.DAY -> selectedDate.format(
-                                DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault())
-                            )
-                            CalendarViewMode.CLASSES -> ""
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    IconButton(
-                        onClick = {
-                            selectedDate = when (viewMode) {
-                                CalendarViewMode.MONTH -> selectedDate.plusMonths(1)
-                                CalendarViewMode.WEEK -> selectedDate.plusWeeks(1)
-                                CalendarViewMode.DAY -> selectedDate.plusDays(1)
-                                CalendarViewMode.CLASSES -> selectedDate
-                            }
+                        CalendarViewMode.DAY -> selectedDate.format(
+                            DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault())
+                        )
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                IconButton(
+                    onClick = {
+                        selectedDate = when (viewMode) {
+                            CalendarViewMode.MONTH -> selectedDate.plusMonths(1)
+                            CalendarViewMode.WEEK -> selectedDate.plusWeeks(1)
+                            CalendarViewMode.DAY -> selectedDate.plusDays(1)
                         }
-                    ) {
-                        Text("›", style = MaterialTheme.typography.headlineMedium)
                     }
+                ) {
+                    Text("›", style = MaterialTheme.typography.headlineMedium)
                 }
             }
 
@@ -252,14 +216,12 @@ fun CalendarScreen(
                         Row(modifier = Modifier.fillMaxWidth()) {
                             week.forEach { date ->
                                 val dateTasks = tasksOnDate(tasks, date)
-                                val dateClasses = coursesOnDate(courses, date)
                                 val dateEvents = eventsOnDate(events, date)
                                 CalendarDateCell(
                                     date = date,
                                     isCurrentMonth = date.month == selectedDate.month,
                                     isSelected = date == selectedDate,
                                     hasTasks = dateTasks.isNotEmpty(),
-                                    hasClasses = dateClasses.isNotEmpty(),
                                     hasEvents = dateEvents.isNotEmpty(),
                                     modifier = Modifier.weight(1f),
                                     onClick = { selectedDate = date }
@@ -276,10 +238,6 @@ fun CalendarScreen(
                             label = "Tasks"
                         )
                         CalendarLegend(
-                            color = MaterialTheme.colorScheme.primary,
-                            label = "Classes"
-                        )
-                        CalendarLegend(
                             color = MaterialTheme.colorScheme.error,
                             label = "Events"
                         )
@@ -289,10 +247,9 @@ fun CalendarScreen(
                 CalendarViewMode.WEEK -> {
                     weekDates.forEach { date ->
                         val dayTasks = tasksOnDate(tasks, date)
-                        val dayCourses = coursesOnDate(courses, date)
                         val dayEvents = eventsOnDate(events, date)
                         val activityCount =
-                            dayTasks.size + dayCourses.size + dayEvents.size
+                            dayTasks.size + dayEvents.size
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -326,7 +283,6 @@ fun CalendarScreen(
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 val previewItems = (dayTasks.map { it.title } +
-                                    dayCourses.map { it.name } +
                                     dayEvents.map { it.title })
                                     .take(2)
                                     .joinToString(" · ")
@@ -347,108 +303,18 @@ fun CalendarScreen(
                 }
 
                 CalendarViewMode.DAY -> Unit
-                CalendarViewMode.CLASSES -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = !showClassWeek,
-                            onClick = { showClassWeek = false },
-                            label = { Text("Day") }
-                        )
-                        FilterChip(
-                            selected = showClassWeek,
-                            onClick = { showClassWeek = true },
-                            label = { Text("Week") }
-                        )
-                    }
-
-                    if (showClassWeek) {
-                        DayOfWeek.entries.forEach { day ->
-                            val dayCourses = courses
-                                .filter { it.weekday == day.value }
-                                .sortedBy { it.startTime }
-                            Text(
-                                text = day.getDisplayName(TextStyle.FULL, Locale.getDefault()),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (dayCourses.isEmpty()) {
-                                Text(
-                                    "No classes",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            } else {
-                                dayCourses.forEach { course ->
-                                    CourseCard(
-                                        course = course,
-                                        onEdit = {
-                                            editingCourse = course
-                                            showCourseSheet = true
-                                        },
-                                        onDelete = { courseToDelete = course }
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            DayOfWeek.entries.forEach { day ->
-                                FilterChip(
-                                    selected = selectedWeekday == day.value,
-                                    onClick = { selectedWeekday = day.value },
-                                    label = {
-                                        Text(day.getDisplayName(TextStyle.SHORT, Locale.getDefault()))
-                                    }
-                                )
-                            }
-                        }
-                        val dayCourses = courses
-                            .filter { it.weekday == selectedWeekday }
-                            .sortedBy { it.startTime }
-                        if (dayCourses.isEmpty()) {
-                            Text(
-                                text = "No classes scheduled for ${
-                                    DayOfWeek.of(selectedWeekday)
-                                        .getDisplayName(TextStyle.FULL, Locale.getDefault())
-                                }.",
-                                modifier = Modifier.padding(vertical = 24.dp),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            dayCourses.forEach { course ->
-                                CourseCard(
-                                    course = course,
-                                    onEdit = {
-                                        editingCourse = course
-                                        showCourseSheet = true
-                                    },
-                                    onDelete = { courseToDelete = course }
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
-            if (viewMode != CalendarViewMode.CLASSES) {
-                DailyActivities(
-                    selectedDate = selectedDate,
-                    tasks = tasksOnDate(tasks, selectedDate),
-                    courses = coursesOnDate(courses, selectedDate),
-                    events = eventsOnDate(events, selectedDate),
-                    onEditEvent = {
-                        editingEvent = it
-                        showEventSheet = true
-                    },
-                    onDeleteEvent = { eventToDelete = it }
-                )
-            }
+            DailyActivities(
+                selectedDate = selectedDate,
+                tasks = tasksOnDate(tasks, selectedDate),
+                events = eventsOnDate(events, selectedDate),
+                onEditEvent = {
+                    editingEvent = it
+                    showEventSheet = true
+                },
+                onDeleteEvent = { eventToDelete = it }
+            )
         }
     }
 
@@ -485,39 +351,6 @@ fun CalendarScreen(
         )
     }
 
-    if (showCourseSheet) {
-        CourseFormSheet(
-            initialCourse = editingCourse,
-            onDismiss = {
-                showCourseSheet = false
-                editingCourse = null
-            },
-            onSave = { name, weekday, start, end, room, lecturer ->
-                val isEditing = editingCourse != null
-                scheduleViewModel.saveCourse(
-                    courseId = editingCourse?.id,
-                    name = name,
-                    weekday = weekday,
-                    startTime = start,
-                    endTime = end,
-                    classroom = room,
-                    lecturer = lecturer
-                ) { result ->
-                    result.onSuccess {
-                        selectedWeekday = weekday
-                        showClassWeek = false
-                        showCourseSheet = false
-                        editingCourse = null
-                        message = if (isEditing) "Class updated." else "Class added."
-                    }
-                    result.onFailure {
-                        message = it.message ?: "Could not save this class."
-                    }
-                }
-            }
-        )
-    }
-
     eventToDelete?.let { event ->
         AlertDialog(
             onDismissRequest = { eventToDelete = null },
@@ -546,34 +379,6 @@ fun CalendarScreen(
         )
     }
 
-    courseToDelete?.let { course ->
-        AlertDialog(
-            onDismissRequest = { courseToDelete = null },
-            title = { Text("Delete class?") },
-            text = { Text("Delete ${course.name} from your timetable?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        scheduleViewModel.deleteCourse(course.id) { result ->
-                            result.onSuccess { message = "Class deleted." }
-                            result.onFailure {
-                                message = it.message ?: "Could not delete this class."
-                            }
-                        }
-                        courseToDelete = null
-                    }
-                ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { courseToDelete = null }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
     LaunchedEffect(message) {
         message?.let {
             snackbarHostState.showSnackbar(it)
@@ -583,23 +388,11 @@ fun CalendarScreen(
 }
 
 @Composable
-private fun CalendarLegend(color: androidx.compose.ui.graphics.Color, label: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        CalendarMarker(color)
-        Text(label, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-@Composable
 private fun CalendarDateCell(
     date: LocalDate,
     isCurrentMonth: Boolean,
     isSelected: Boolean,
     hasTasks: Boolean,
-    hasClasses: Boolean,
     hasEvents: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -632,7 +425,6 @@ private fun CalendarDateCell(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             if (hasTasks) CalendarMarker(MaterialTheme.colorScheme.tertiary)
-            if (hasClasses) CalendarMarker(MaterialTheme.colorScheme.primary)
             if (hasEvents) CalendarMarker(MaterialTheme.colorScheme.error)
         }
     }
@@ -649,10 +441,29 @@ private fun CalendarMarker(color: androidx.compose.ui.graphics.Color) {
 }
 
 @Composable
+private fun CalendarLegend(color: androidx.compose.ui.graphics.Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
 private fun DailyActivities(
     selectedDate: LocalDate,
     tasks: List<TaskEntity>,
-    courses: List<CourseEntity>,
     events: List<AcademicEventEntity>,
     onEditEvent: (AcademicEventEntity) -> Unit,
     onDeleteEvent: (AcademicEventEntity) -> Unit
@@ -664,7 +475,7 @@ private fun DailyActivities(
             }",
             style = MaterialTheme.typography.titleLarge
         )
-        if (tasks.isEmpty() && courses.isEmpty() && events.isEmpty()) {
+        if (tasks.isEmpty() && events.isEmpty()) {
             Text(
                 "Nothing scheduled for this date.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -680,16 +491,6 @@ private fun DailyActivities(
                     append(task.category)
                     if (task.isCompleted) append(" · Completed")
                 }
-            )
-        }
-        courses.forEach { course ->
-            CalendarActivityCard(
-                icon = Icons.Rounded.Schedule,
-                title = course.name,
-                time = "${course.startTime} – ${course.endTime}",
-                details = listOf(course.classroom, course.lecturer)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · ")
             )
         }
         events.forEach { event ->
@@ -781,21 +582,6 @@ private fun CalendarActivityCard(
         }
     }
 }
-
-private fun tasksOnDate(tasks: List<TaskEntity>, date: LocalDate): List<TaskEntity> =
-    tasks.filter { it.date == date.toString() }.sortedBy { it.startTime }
-
-private fun coursesOnDate(
-    courses: List<CourseEntity>,
-    date: LocalDate
-): List<CourseEntity> =
-    courses.filter { it.weekday == date.dayOfWeek.value }.sortedBy { it.startTime }
-
-private fun eventsOnDate(
-    events: List<AcademicEventEntity>,
-    date: LocalDate
-): List<AcademicEventEntity> =
-    events.filter { it.date == date.toString() }.sortedBy { it.startTime }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -986,3 +772,9 @@ private fun CalendarTimePickerDialog(
         }
     )
 }
+
+private fun tasksOnDate(tasks: List<TaskEntity>, date: LocalDate): List<TaskEntity> =
+    tasks.filter { it.date == date.toString() }.sortedBy { it.startTime }
+
+private fun eventsOnDate(events: List<AcademicEventEntity>, date: LocalDate): List<AcademicEventEntity> =
+    events.filter { it.date == date.toString() }.sortedBy { it.startTime }

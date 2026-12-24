@@ -6,23 +6,32 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -191,8 +200,22 @@ fun RemindersScreen(
         }
     }
 
+    var selectedFilter by remember { mutableStateOf("ALL") } // ALL, UNREAD, TASK, CLASS, STUDY
+    val unreadCount = reminders.count { !it.isRead }
+
+    val filteredReminders = remember(reminders, selectedFilter) {
+        when (selectedFilter) {
+            "UNREAD" -> reminders.filter { !it.isRead }
+            "TASK" -> reminders.filter { it.targetType == "TASK" }
+            "CLASS" -> reminders.filter { it.targetType == "CLASS" }
+            "STUDY" -> reminders.filter { it.targetType == "STUDY" }
+            else -> reminders
+        }
+    }
+
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -210,30 +233,96 @@ fun RemindersScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .padding(bottom = 80.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Reminders", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Get notified about tasks, classes and study sessions.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            // Header bar for Mark All as Read
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = "Notifications & Reminders",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (unreadCount > 0) {
+                        Text(
+                            text = "$unreadCount unread notification${if (unreadCount > 1) "s" else ""}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                if (unreadCount > 0) {
+                    TextButton(
+                        onClick = {
+                            reminderViewModel.markAllAsRead { result ->
+                                result.onSuccess { message = "All marked as read" }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            Icons.Rounded.DoneAll,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Mark all as read", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+
+            // Filter Chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = selectedFilter == "ALL",
+                    onClick = { selectedFilter = "ALL" },
+                    label = { Text("All (${reminders.size})") }
+                )
+                FilterChip(
+                    selected = selectedFilter == "UNREAD",
+                    onClick = { selectedFilter = "UNREAD" },
+                    label = { Text("Unread ($unreadCount)") }
+                )
+                FilterChip(
+                    selected = selectedFilter == "TASK",
+                    onClick = { selectedFilter = "TASK" },
+                    label = { Text("Tasks") }
+                )
+                FilterChip(
+                    selected = selectedFilter == "CLASS",
+                    onClick = { selectedFilter = "CLASS" },
+                    label = { Text("Classes") }
+                )
+                FilterChip(
+                    selected = selectedFilter == "STUDY",
+                    onClick = { selectedFilter = "STUDY" },
+                    label = { Text("Study Sessions") }
                 )
             }
 
-            if (reminders.isEmpty()) {
+            if (filteredReminders.isEmpty()) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "No reminders yet. Add one for a task, class or study session.",
+                        if (selectedFilter == "UNREAD") "No unread notifications."
+                        else "No reminders found. Add one for a task, class or study session.",
                         modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             } else {
-                reminders.forEach { reminder ->
+                filteredReminders.forEach { reminder ->
                     ReminderCard(
                         reminder = reminder,
                         onEdit = {
@@ -241,6 +330,9 @@ fun RemindersScreen(
                             showForm = true
                         },
                         onDelete = { reminderToDelete = reminder },
+                        onMarkAsRead = { isRead ->
+                            reminderViewModel.markAsRead(reminder.id, isRead)
+                        },
                         onToggle = { enabled ->
                             if (!enabled) {
                                 reminderViewModel.setEnabled(reminder.id, false) { result ->
@@ -327,19 +419,34 @@ private fun ReminderCard(
     reminder: ReminderEntity,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onMarkAsRead: (Boolean) -> Unit,
     onToggle: (Boolean) -> Unit
 ) {
     val dateTime = Instant.ofEpochMilli(reminder.triggerAtMillis)
         .atZone(ZoneId.systemDefault())
+    val isUnread = !reminder.isRead
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(
+            containerColor = if (isUnread) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+            else MaterialTheme.colorScheme.surface
+        )
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isUnread) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
                 Icon(
                     Icons.Rounded.Notifications,
                     contentDescription = null,
@@ -350,7 +457,18 @@ private fun ReminderCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text(reminder.title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        reminder.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Normal
+                    )
+                    if (reminder.message.isNotBlank()) {
+                        Text(
+                            reminder.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                     Text(
                         "${ReminderTargetType.fromStoredValue(reminder.targetType).label} · ${reminder.targetTitle}",
                         style = MaterialTheme.typography.bodySmall,
@@ -373,20 +491,56 @@ private fun ReminderCard(
                     Icon(Icons.Rounded.Delete, contentDescription = "Cancel reminder")
                 }
             }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    if (reminder.isEnabled) "Notifications enabled" else "Notifications disabled",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Switch(
-                    checked = reminder.isEnabled,
-                    onCheckedChange = onToggle
-                )
+                if (isUnread) {
+                    OutlinedButton(
+                        onClick = { onMarkAsRead(true) },
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Mark as read", style = MaterialTheme.typography.labelSmall)
+                    }
+                } else {
+                    TextButton(
+                        onClick = { onMarkAsRead(false) }
+                    ) {
+                        Icon(
+                            Icons.Rounded.MarkEmailRead,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "Read",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (reminder.isEnabled) "Notifications enabled" else "Disabled",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Switch(
+                        checked = reminder.isEnabled,
+                        onCheckedChange = onToggle
+                    )
+                }
             }
         }
     }

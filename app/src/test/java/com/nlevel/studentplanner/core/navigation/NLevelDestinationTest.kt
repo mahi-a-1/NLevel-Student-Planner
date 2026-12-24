@@ -14,8 +14,8 @@ class NLevelDestinationTest {
                 NLevelDestination.DASHBOARD,
                 NLevelDestination.CALENDAR,
                 NLevelDestination.TASKS,
-                NLevelDestination.STUDY,
-                NLevelDestination.PROFILE
+                NLevelDestination.TIMETABLE,
+                NLevelDestination.STUDY
             ),
             bottomTabs
         )
