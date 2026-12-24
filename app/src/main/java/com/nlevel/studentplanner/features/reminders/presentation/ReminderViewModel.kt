@@ -13,12 +13,36 @@ import kotlinx.coroutines.launch
 class ReminderViewModel(
     private val repository: ReminderRepository
 ) : ViewModel() {
+    init {
+        syncAutomaticReminders()
+    }
+
     val reminders: StateFlow<List<ReminderEntity>> =
         repository.observeReminders().stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()
         )
+
+    fun syncAutomaticReminders() {
+        viewModelScope.launch {
+            repository.syncAutomaticReminders()
+        }
+    }
+
+    fun markAsRead(reminderId: String, isRead: Boolean = true, onResult: ((Result<Unit>) -> Unit)? = null) {
+        viewModelScope.launch {
+            val res = repository.markAsRead(reminderId, isRead)
+            onResult?.invoke(res)
+        }
+    }
+
+    fun markAllAsRead(onResult: ((Result<Unit>) -> Unit)? = null) {
+        viewModelScope.launch {
+            val res = repository.markAllAsRead()
+            onResult?.invoke(res)
+        }
+    }
 
     fun saveReminder(
         reminderId: String?,
